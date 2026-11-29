@@ -840,8 +840,8 @@
         fecha_nacimiento: "2025-09-02",
         padre: "INDIO NUEVO 795 MATEO 326-FIV-",
         rp_padre: "795",
-        madre: "HERJA 314 ESENCIAL GENTIL",
-        rp_madre: "314",
+        madre: "HERJA 488 ESENCIAL GENTIL",
+        rp_madre: "488",
         pedigree: "Mateo x Gentil x Prototipo",
         criador: "SANTA CANDIDA S.R.L",
         propietario: "SANTA CANDIDA S.R.L.",
@@ -899,7 +899,29 @@
         precs: { gest: "0.17", nacer: "0.44", dest: "0.39", leche: "0.26", final: "0.32", ce: "0.27", altura: "0.50", egd: "0.09", egc: "0.09", aob: "0.09", gi: "0.09", cm: "0.09" }, 
         percs: { gest: "60%", nacer: "65%", dest: "70%", leche: "100%", final: "90%", ce: "50%", altura: "10%", egd: "80%", egc: "75%", aob: "80%", gi: "50%", cm: "35%" } 
       },
-      { id: "toro-don-manuel", nombre: "Don Manuel (HERJA PROTOTIPO 224 483 GENTIL)", hba: "91688700", rp: "659", fecha_nacimiento: "2024-07-17", peso_nacer: 32, circunferencia_escrotal: 43.0, padre: "ESENCIAL GENTIL", rp_padre: "555", madre: "HERJA DON EDUARDO 174 GENTIL", rp_madre: "483", pedigree: "Esencial Gentil x Herja Don Eduardo 483", criador: "Cabaña Santa Cándida S.R.L.", propietario: "Cabaña Santa Cándida S.R.L.", sexo: "M", tipo: "Toro Reproductor", es_propio: true, tiene_deps: true, deps: { gest: "+0.8", nacer: "-1.4", dest: "+5.4", leche: "+0.2", final: "+16.6", ce: "+1.1", altura: "+0.8", egd: "+0.15", egc: "+0.46", aob: "+0.04", gi: "-0.4", cm: "-" }, precs: { gest: "0.36", nacer: "0.43", dest: "0.46", leche: "0.31", final: "0.36", ce: "0.20", altura: "0.23", egd: "0.15", egc: "0.17", aob: "0.15", gi: "0.15", cm: "0.15" }, percs: { gest: "100%", nacer: "5%", dest: "55%", leche: "65%", final: "60%", ce: "50%", altura: "90%", egd: "25%", egc: "40%", aob: "30%", gi: "70%", cm: "-" } },
+      { 
+        id: "toro-don-manuel", 
+        nombre: "Don Manuel (HERJA PROTOTIPO 224 483 GENTIL)", 
+        hba: "91688700", 
+        rp: "659", 
+        fecha_nacimiento: "2024-07-17", 
+        peso_nacer: 32, 
+        circunferencia_escrotal: 43.0, 
+        padre: "HERJA DON EDUARDO 174 GENTIL", 
+        rp_padre: "483", 
+        madre: "HERJA 374", 
+        rp_madre: "374", 
+        pedigree: "Herja Don Eduardo 483 x 374", 
+        criador: "Cabaña Santa Cándida S.R.L.", 
+        propietario: "Cabaña Santa Cándida S.R.L.", 
+        sexo: "M", 
+        tipo: "Toro Reproductor", 
+        es_propio: true, 
+        tiene_deps: true, 
+        deps: { gest: "+0.8", nacer: "-1.4", dest: "+5.4", leche: "+0.2", final: "+16.6", ce: "+1.1", altura: "+0.8", egd: "+0.15", egc: "+0.46", aob: "+0.04", gi: "-0.4", cm: "-" }, 
+        precs: { gest: "0.36", nacer: "0.43", dest: "0.46", leche: "0.31", final: "0.36", ce: "0.20", altura: "0.23", egd: "0.15", egc: "0.17", aob: "0.15", gi: "0.15", cm: "0.15" }, 
+        percs: { gest: "100%", nacer: "5%", dest: "55%", leche: "65%", final: "60%", ce: "50%", altura: "90%", egd: "25%", egc: "40%", aob: "30%", gi: "70%", cm: "-" } 
+      },
       { id: "toro-735", nombre: "RP 735", hba: "Pendiente", rp: "735", padre: "Halcón", rp_padre: "8554", madre: "262", rp_madre: "262", pedigree: "Halcón x 262 (RP 262)", criador: "Cabaña Santa Cándida", propietario: "Cabaña Santa Cándida", sexo: "M", tipo: "Toro Reproductor", es_propio: true },
       { id: "toro-yanquetruz", nombre: "TRES MARIAS C337 YANQUETRUZ T/E", hba: "888590", rp: "C337", fecha_nacimiento: "2022-04-16", padre: "DON JOSE 176 MAXI-T/E", madre: "TRES MARIAS B074 GARDEL 9946-T/E", pedigree: "Maxi x Gardel x Credito", criador: "Cabaña Tres Marías de Gutiérrez", propietario: "Lenti, Legaccio, Agroganadera Pucon, GENPRO", sexo: "M", tipo: "Toro Reproductor", es_propio: false },
       { 
@@ -1197,7 +1219,7 @@
         TOROS_CATALOGO_INICIAL.forEach(toroCat => {
           const idx = baseGanado.findIndex(a => (normalizarRp(a.rp) && normalizarRp(a.rp) === normalizarRp(toroCat.rp)) || (a.id && a.id === toroCat.id));
           if (idx !== -1) {
-            baseGanado[idx] = { ...toroCat, ...baseGanado[idx] };
+            baseGanado[idx] = { ...baseGanado[idx], ...toroCat };
           } else {
             baseGanado.push(toroCat);
           }
@@ -1245,7 +1267,7 @@
               TOROS_CATALOGO_INICIAL.forEach(toroCat => {
                 const idx = supaMerged.findIndex(a => (normalizarRp(a.rp) && normalizarRp(a.rp) === normalizarRp(toroCat.rp)) || (a.id && a.id === toroCat.id));
                 if (idx !== -1) {
-                  supaMerged[idx] = { ...toroCat, ...supaMerged[idx] };
+                  supaMerged[idx] = { ...supaMerged[idx], ...toroCat };
                 } else {
                   supaMerged.push(toroCat);
                 }
