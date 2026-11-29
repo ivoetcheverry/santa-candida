@@ -821,6 +821,16 @@
     let fechaDetalleActualStr = null;
     let fechaCalendarioActual = new Date();
 
+    function normalizarRp(val) {
+      if (val === null || val === undefined) return "";
+      return String(val).trim().replace(/\.0$/, "").toLowerCase();
+    }
+
+    function mostrarRpLimpio(val) {
+      if (val === null || val === undefined) return "";
+      return String(val).trim().replace(/\.0$/, "");
+    }
+
     const TOROS_CATALOGO_INICIAL = [
       { 
         id: "toro-escolta", 
@@ -957,7 +967,7 @@
       { id: "toro-napolitano", nombre: "Napolitano", hba: "842678", rp: "449", fecha_nacimiento: "2017-07-25", peso_nacer: 35, peso_205d: 304, peso_ano: 620, peso_maduro: 980, frame: 4.0, circunferencia_escrotal: 44, pedigree: "Napoleon x Sirocco x Falta Envido", criador: "Cabaña Santa Rosa", propietario: "Cabaña Santa Rosa", sexo: "M", tipo: "Toro Reproductor", es_propio: false },
       { id: "toro-precoz", nombre: "Precoz", hba: "847918", rp: "7951", fecha_nacimiento: "2017-12-11", peso_nacer: 33, peso_205d: 340, peso_ano: 745, peso_maduro: 935, frame: 4.9, circunferencia_escrotal: 43, pedigree: "Franco x Quebrantador x Sakic", criador: "Rubeta S.A.", propietario: "Rubeta S.A. / Milkland / Santa Cecilia Agrop. S.A. / Cab. Mis Amores", sexo: "M", tipo: "Toro Reproductor", es_propio: false },
       { id: "toro-rufian", nombre: "Rufián", hba: "871775", rp: "963", fecha_nacimiento: "2020-09-01", peso_nacer: 33, peso_205d: 381, peso_ano: 480, peso_maduro: 820, frame: 3.4, circunferencia_escrotal: 41, pedigree: "Bandido x Brutal x Contrato", criador: "Cabaña Santa Rosa", propietario: "Cabaña Santa Rosa", sexo: "M", tipo: "Toro Reproductor", es_propio: false },
-      { id: "toro-rumi", nombre: "Rumi", hba: "867566", rp: "B326", fecha_nacimiento: "2018-08-09", peso_nacer: 31, peso_205d: 209, peso_ano: 584, peso_maduro: 894, circunferencia_escrotal: 42, pedigree: "Esencial x Eñun x Mulpun", criador: "Casamu S.A.", propietario: "Casamu S.A. (Comercializa Select Debernardi)", sexo: "M", tipo: "Toro Reproductor", es_propio: false }
+      { id: "toro-rumi", nombre: "Rumi", hba: "867566", rp: "B326", fecha_nacimiento: "2018-08-09", peso_nacer: 31, peso_205d: 209, peso_ano: 584, peso_maduro: 894, frame: 4.2, circunferencia_escrotal: 42, pedigree: "Esencial x Eñun x Mulpun", criador: "Casamu S.A.", propietario: "Casamu S.A. (Comercializa Select Debernardi)", sexo: "M", tipo: "Toro Reproductor", es_propio: false }
     ];
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -1076,7 +1086,7 @@
           const canvas = document.createElement('canvas');
           let width = video.videoWidth;
           let height = video.videoHeight;
-          const maxWidth = 960; // 720p optimizado
+          const maxWidth = 960;
           if (width > maxWidth) {
             height = Math.round((height * maxWidth) / width);
             width = maxWidth;
@@ -1086,7 +1096,7 @@
           const ctx = canvas.getContext('2d');
 
           const stream = canvas.captureStream(24);
-          const targetBitrate = 800000; // ~800 kbps
+          const targetBitrate = 800000;
           let mediaRecorder;
 
           try {
@@ -1164,7 +1174,7 @@
         let baseGanado = Array.isArray(ganadoLocal) && ganadoLocal.length > 0 ? [...ganadoLocal] : [];
         
         TOROS_CATALOGO_INICIAL.forEach(toroCat => {
-          const idx = baseGanado.findIndex(a => String(a.rp).toLowerCase() === String(toroCat.rp).toLowerCase() || (a.id && a.id === toroCat.id));
+          const idx = baseGanado.findIndex(a => (normalizarRp(a.rp) && normalizarRp(a.rp) === normalizarRp(toroCat.rp)) || (a.id && a.id === toroCat.id));
           if (idx !== -1) {
             baseGanado[idx] = { ...toroCat, ...baseGanado[idx] };
           } else {
@@ -1212,7 +1222,7 @@
             if (!error && dataSupa && dataSupa.length > 0) {
               let supaMerged = [...dataSupa];
               TOROS_CATALOGO_INICIAL.forEach(toroCat => {
-                const idx = supaMerged.findIndex(a => String(a.rp).toLowerCase() === String(toroCat.rp).toLowerCase() || (a.id && a.id === toroCat.id));
+                const idx = supaMerged.findIndex(a => (normalizarRp(a.rp) && normalizarRp(a.rp) === normalizarRp(toroCat.rp)) || (a.id && a.id === toroCat.id));
                 if (idx !== -1) {
                   supaMerged[idx] = { ...toroCat, ...supaMerged[idx] };
                 } else {
@@ -1448,15 +1458,15 @@
         return;
       }
 
-      const matchesGanado = ganadoMemoria.filter(a => String(a.rp || "").toLowerCase().includes(q));
+      const matchesGanado = ganadoMemoria.filter(a => mostrarRpLimpio(a.rp).toLowerCase().includes(q));
       const matchesNac = nacimientosMemoria
-        .filter(n => n.rp_cria && String(n.rp_cria).toLowerCase().includes(q))
+        .filter(n => n.rp_cria && mostrarRpLimpio(n.rp_cria).toLowerCase().includes(q))
         .map(n => ({
-          rp: n.rp_cria,
+          rp: mostrarRpLimpio(n.rp_cria),
           nombre: "",
           fecha_nacimiento: n.fecha_nacimiento,
           padre: n.toro_nombre || "",
-          madre: n.vaca_rp ? `RP ${n.vaca_rp}` : "",
+          madre: n.vaca_rp ? `RP ${mostrarRpLimpio(n.vaca_rp)}` : "",
           pedigree: n.toro_hba && n.toro_hba !== 'N/D' ? `HBA Padre: ${n.toro_hba}` : "",
           es_nacimiento: true,
           sexo: n.sexo
@@ -1464,7 +1474,7 @@
 
       const combinados = [...matchesGanado];
       matchesNac.forEach(mn => {
-        if (!combinados.some(c => String(c.rp).toLowerCase() === String(mn.rp).toLowerCase())) {
+        if (!combinados.some(c => normalizarRp(c.rp) === normalizarRp(mn.rp))) {
           combinados.push(mn);
         }
       });
@@ -1478,7 +1488,7 @@
       boxSug.innerHTML = matches.map(a => `
         <div onclick='seleccionarSugerenciaPiquete(${JSON.stringify(a).replace(/'/g, "&#39;")})' class="p-2 hover:bg-green-50 cursor-pointer text-xs border-b last:border-0 flex justify-between items-center">
           <div>
-            <span class="font-extrabold text-green-900">RP ${a.rp}</span>
+            <span class="font-extrabold text-green-900">RP ${mostrarRpLimpio(a.rp)}</span>
             <span class="text-gray-600 ml-1">${a.nombre || (a.fecha_nacimiento ? 'Nac: ' + a.fecha_nacimiento : '')}</span>
           </div>
           <span class="text-[10px] text-blue-700 font-bold">Usar datos</span>
@@ -1489,7 +1499,7 @@
 
     function seleccionarSugerenciaPiquete(a) {
       document.getElementById("ap-sugerencias").classList.add("hidden");
-      document.getElementById("ap-rp").value = a.rp || "";
+      document.getElementById("ap-rp").value = mostrarRpLimpio(a.rp) || "";
       document.getElementById("ap-nombre").value = a.nombre || "";
       document.getElementById("ap-fecha-nacimiento").value = a.fecha_nacimiento || "";
       document.getElementById("ap-padre").value = a.padre || a.nombre_padre || "";
@@ -1560,8 +1570,8 @@
     }
 
     function abrirFichaAnimalDesdePiquete(animalPiquete) {
-      const rpBuscado = String(animalPiquete.rp || "").trim().toLowerCase();
-      const animalInventario = ganadoMemoria.find(a => String(a.rp || "").trim().toLowerCase() === rpBuscado);
+      const rpBuscado = normalizarRp(animalPiquete.rp);
+      const animalInventario = ganadoMemoria.find(a => normalizarRp(a.rp) === rpBuscado);
 
       if (animalInventario) {
         if (esToroReproductor(animalInventario)) {
@@ -1572,8 +1582,8 @@
       } else {
         const animalTemp = {
           id: animalPiquete.id || crypto.randomUUID(),
-          rp: animalPiquete.rp,
-          nombre: animalPiquete.nombre || `RP ${animalPiquete.rp}`,
+          rp: mostrarRpLimpio(animalPiquete.rp),
+          nombre: animalPiquete.nombre || `RP ${mostrarRpLimpio(animalPiquete.rp)}`,
           categoria: animalPiquete.categoria || "Vientre",
           tipo: animalPiquete.categoria || "Propio",
           fecha_nacimiento: animalPiquete.fecha_nacimiento || "",
@@ -1611,7 +1621,7 @@
         const animalesFiltrados = coincidePiquete 
           ? animalesTodos 
           : animalesTodos.filter(a => 
-              String(a.rp || "").toLowerCase().includes(q) || 
+              mostrarRpLimpio(a.rp).toLowerCase().includes(q) || 
               (a.nombre || "").toLowerCase().includes(q) ||
               (a.padre || "").toLowerCase().includes(q) ||
               (a.pedigree || "").toLowerCase().includes(q)
@@ -1629,7 +1639,7 @@
           : animalesFiltrados.map(a => `
               <tr onclick='abrirFichaAnimalDesdePiquete(${JSON.stringify(a).replace(/'/g, "&#39;")})' class="hover:bg-green-50/70 transition-colors cursor-pointer" title="Ver ficha completa del animal">
                 <td class="p-2.5 sm:p-3 whitespace-nowrap">
-                  <span class="font-extrabold text-green-900 text-xs sm:text-sm">RP ${a.rp}</span>
+                  <span class="font-extrabold text-green-900 text-xs sm:text-sm">RP ${mostrarRpLimpio(a.rp)}</span>
                   <span class="block text-[10px] text-gray-500 font-semibold">${a.categoria || ''}</span>
                 </td>
                 <td class="p-2.5 sm:p-3 min-w-[130px]">
@@ -1712,7 +1722,7 @@
           filas.push({
             "Piquete / Lote": piq.nombre,
             "Descripción Lote": piq.descripcion || "",
-            "RP": a.rp,
+            "RP": mostrarRpLimpio(a.rp),
             "Categoría": a.categoria || "",
             "Nombre": a.nombre || "",
             "Fecha de Nacimiento": a.fecha_nacimiento || "",
@@ -1810,8 +1820,8 @@
         return;
       }
       const filtrados = nacimientosMemoria.filter(n => {
-        const rpMadre = String(n.vaca_rp || "").toLowerCase();
-        const rpCria = String(n.rp_cria || "").toLowerCase();
+        const rpMadre = mostrarRpLimpio(n.vaca_rp).toLowerCase();
+        const rpCria = mostrarRpLimpio(n.rp_cria).toLowerCase();
         const toroNom = String(n.toro_nombre || "").toLowerCase();
         return rpMadre.includes(q) || rpCria.includes(q) || toroNom.includes(q);
       });
@@ -1839,7 +1849,7 @@
         const alertaRojaHTML = sinServicio 
           ? `<div class="bg-red-50 text-red-700 border border-red-200 text-[10px] px-2 py-1 rounded font-bold mt-1 inline-flex items-center gap-1 shadow-sm">⚠️ Sin Servicio Previo</div>` 
           : '';
-        const idEscapado = String(n.id || '').replace(/'/g, "\'");
+        const idEscapado = String(n.id || '').replace(/'/g, "\\'");
 
         return `
           <tr class="hover:bg-green-50 transition-colors">
@@ -1847,9 +1857,9 @@
               ${n.fecha_nacimiento || '-'}
               ${alertaRojaHTML}
             </td>
-            <td class="p-2.5 sm:p-3 font-bold text-blue-700">${n.rp_cria || '<span class="text-gray-400 font-normal">Sin asignar</span>'}</td>
+            <td class="p-2.5 sm:p-3 font-bold text-blue-700">${mostrarRpLimpio(n.rp_cria) || '<span class="text-gray-400 font-normal">Sin asignar</span>'}</td>
             <td class="p-2.5 sm:p-3 font-bold">${n.sexo === 'M' ? 'Macho 🐂' : 'Hembra 🐄'}</td>
-            <td class="p-2.5 sm:p-3 font-bold text-green-900">${n.vaca_rp || '-'}</td>
+            <td class="p-2.5 sm:p-3 font-bold text-green-900">${mostrarRpLimpio(n.vaca_rp) || '-'}</td>
             <td class="p-2.5 sm:p-3 text-gray-600 whitespace-nowrap">${n.fecha_servicio || 'Sin registro'}</td>
             <td class="p-2.5 sm:p-3 text-gray-600">${n.toro_hba || 'N/D'}</td>
             <td class="p-2.5 sm:p-3 text-gray-800 font-semibold whitespace-nowrap">${n.toro_nombre || '-'}</td>
@@ -1965,9 +1975,9 @@
     function abrirModalEditarNacimiento(n) {
       document.getElementById("edit-nac-id").value = n.id;
       document.getElementById("edit-nac-fecha").value = n.fecha_nacimiento || '';
-      document.getElementById("edit-nac-rpcria").value = n.rp_cria || '';
+      document.getElementById("edit-nac-rpcria").value = mostrarRpLimpio(n.rp_cria) || '';
       document.getElementById("edit-nac-sexo").value = n.sexo || 'M';
-      document.getElementById("edit-nac-vaca").value = n.vaca_rp || '';
+      document.getElementById("edit-nac-vaca").value = mostrarRpLimpio(n.vaca_rp) || '';
       document.getElementById("edit-nac-fechaserv").value = n.fecha_servicio || '';
       document.getElementById("edit-nac-peso").value = n.peso_al_nacer || '';
       document.getElementById("edit-nac-toronom").value = n.toro_nombre || '';
@@ -2086,9 +2096,9 @@
       const datosExcel = listaFiltrada.map(item => {
         let fila = {};
         if (colFechaNac) fila["Día de Nacimiento"] = item.fecha_nacimiento || "";
-        if (colRpCria) fila["RP de la Cría"] = item.rp_cria || "";
+        if (colRpCria) fila["RP de la Cría"] = mostrarRpLimpio(item.rp_cria) || "";
         if (colSexo) fila["Sexo (M/F)"] = item.sexo || "";
-        if (colRpMadre) fila["RP Madre"] = item.vaca_rp || "";
+        if (colRpMadre) fila["RP Madre"] = mostrarRpLimpio(item.vaca_rp) || "";
         if (colFechaServ) fila["Día de Servicio"] = item.fecha_servicio || "";
         if (colHbaPadre) fila["HBA Padre"] = item.toro_hba || "";
         if (colNomPadre) fila["Nombre del Padre"] = item.toro_nombre || "";
@@ -2108,12 +2118,12 @@
 
     function esToroReproductor(a) {
       if (!a) return false;
-      const rp = String(a.rp || "").toLowerCase();
+      const rp = normalizarRp(a.rp);
       const tipo = String(a.tipo || "").toLowerCase();
       const sexo = String(a.sexo || "").toLowerCase();
       const nombre = String(a.nombre || "").toLowerCase();
       
-      const esDelCatalogoToros = TOROS_CATALOGO_INICIAL.some(tc => String(tc.rp).toLowerCase() === rp || tc.id === a.id);
+      const esDelCatalogoToros = TOROS_CATALOGO_INICIAL.some(tc => (normalizarRp(tc.rp) && normalizarRp(tc.rp) === rp) || tc.id === a.id);
       if (esDelCatalogoToros) return true;
 
       if ((tipo.includes("toro") || tipo.includes("reproductor") || sexo === "m" || sexo === "macho") && !tipo.includes("vaca") && !tipo.includes("vaquillona") && !tipo.includes("vientre")) {
@@ -2129,7 +2139,7 @@
 
       const toros = ganadoMemoria.filter(a => esToroReproductor(a));
       select.innerHTML = `<option value="">Seleccionar toro del inventario...</option>` + 
-        toros.map(t => `<option value="${t.nombre || t.rp}">RP: ${t.rp} - ${t.nombre || 'Sin nombre'}</option>`).join("");
+        toros.map(t => `<option value="${t.nombre || mostrarRpLimpio(t.rp)}">RP: ${mostrarRpLimpio(t.rp)} - ${t.nombre || 'Sin nombre'}</option>`).join("");
     }
 
     function sincronizarToroSelect(el) {
@@ -2167,9 +2177,9 @@
         tr.className = "hover:bg-green-50 cursor-pointer transition-colors active:bg-green-100";
         tr.onclick = () => abrirFichaAnimal(animal);
         tr.innerHTML = `
-          <th class="p-2.5 sm:p-3 font-bold text-green-900 whitespace-nowrap">${animal.rp || "-"}</th>
+          <th class="p-2.5 sm:p-3 font-bold text-green-900 whitespace-nowrap">${mostrarRpLimpio(animal.rp) || "-"}</th>
           <td class="p-2.5 sm:p-3 font-semibold min-w-[120px] sm:min-w-0">${animal.nombre || "-"}</td>
-          <td class="p-2.5 sm:p-3 text-gray-600 whitespace-nowrap">${animal.hba || "-"}</td>
+          <td class="p-2.5 sm:p-3 text-gray-600 whitespace-nowrap">${mostrarRpLimpio(animal.hba) || "-"}</td>
           <td class="p-2.5 sm:p-3 text-blue-800 whitespace-nowrap">${animal.padre || animal.nombre_padre || "-"}</td>
           <td class="p-2.5 sm:p-3 text-pink-800 whitespace-nowrap">${animal.madre || animal.nombre_madre || "-"}</td>
           <td class="p-2.5 sm:p-3 whitespace-nowrap"><span class="bg-green-100 text-green-800 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-bold">${animal.tipo || "Vientre"}</span></td>
@@ -2192,12 +2202,12 @@
       const filtrados = ganadoMemoria.filter(animal => {
         if (esToroReproductor(animal)) return false;
         if (esNumero) {
-          return animal.rp && animal.rp.toString().toLowerCase().includes(query);
+          return mostrarRpLimpio(animal.rp).toLowerCase().includes(query);
         } else {
           const nombre = (animal.nombre || "").toLowerCase();
           const padre = (animal.padre || animal.nombre_padre || "").toLowerCase();
           const madre = (animal.madre || animal.nombre_madre || "").toLowerCase();
-          const rp = (animal.rp || "").toString().toLowerCase();
+          const rp = mostrarRpLimpio(animal.rp).toLowerCase();
           return nombre.includes(query) || padre.includes(query) || madre.includes(query) || rp.includes(query);
         }
       });
@@ -2222,9 +2232,9 @@
         tr.className = "hover:bg-blue-50 cursor-pointer transition-colors active:bg-blue-100";
         tr.onclick = () => abrirFichaToro(toro);
         tr.innerHTML = `
-          <th class="p-2.5 sm:p-3 font-bold text-blue-900 whitespace-nowrap">${toro.rp || "-"}</th>
+          <th class="p-2.5 sm:p-3 font-bold text-blue-900 whitespace-nowrap">${mostrarRpLimpio(toro.rp) || "-"}</th>
           <td class="p-2.5 sm:p-3 font-semibold min-w-[120px] sm:min-w-0">${toro.nombre || "-"}</td>
-          <td class="p-2.5 sm:p-3 text-gray-600 whitespace-nowrap">${toro.hba || "-"}</td>
+          <td class="p-2.5 sm:p-3 text-gray-600 whitespace-nowrap">${mostrarRpLimpio(toro.hba) || "-"}</td>
           <td class="p-2.5 sm:p-3 text-gray-800 font-bold whitespace-nowrap">${toro.circunferencia_escrotal || toro.ce ? (toro.circunferencia_escrotal || toro.ce) + " cm" : "No reg."}</td>
           <td class="p-2.5 sm:p-3 whitespace-nowrap"><span class="bg-blue-100 text-blue-800 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-bold">${toro.tipo || "Toro Reproductor"}</span></td>
         `;
@@ -2242,9 +2252,9 @@
       }
       const filtrados = ganadoMemoria.filter(a => {
         if (!esToroReproductor(a)) return false;
-        const rp = String(a.rp || "").toLowerCase();
+        const rp = mostrarRpLimpio(a.rp).toLowerCase();
         const nombre = String(a.nombre || "").toLowerCase();
-        const hba = String(a.hba || "").toLowerCase();
+        const hba = mostrarRpLimpio(a.hba).toLowerCase();
         return rp.includes(query) || nombre.includes(query) || hba.includes(query);
       });
       renderizarToros(filtrados);
@@ -2252,9 +2262,9 @@
 
     async function abrirFichaToro(toro) {
       toroActual = toro;
-      document.getElementById("toro-rp").innerText = toro.rp || "-";
+      document.getElementById("toro-rp").innerText = mostrarRpLimpio(toro.rp) || "-";
       document.getElementById("toro-nombre").innerText = toro.nombre || "Sin nombre";
-      document.getElementById("toro-hba").innerText = toro.hba || "-";
+      document.getElementById("toro-hba").innerText = mostrarRpLimpio(toro.hba) || "-";
       document.getElementById("toro-ce").innerText = (toro.circunferencia_escrotal || toro.ce ? (toro.circunferencia_escrotal || toro.ce) + " cm" : "-");
       
       document.getElementById("toro-frame").innerText = toro.frame || "-";
@@ -2298,7 +2308,7 @@
 
       const padreEncontrado = buscarAnimalPorTerminoEstricto(nombrePadre, toro.rp_padre, true);
       if (padreEncontrado && nombrePadre !== "No registrado" && nombrePadre !== "-") {
-        txtPadreRp.innerText = `RP: ${padreEncontrado.rp || 'N/D'}`;
+        txtPadreRp.innerText = `RP: ${mostrarRpLimpio(padreEncontrado.rp) || 'N/D'}`;
         boxPadre.onclick = () => {
           cerrarFichaToro();
           if (esToroReproductor(padreEncontrado)) {
@@ -2309,14 +2319,14 @@
         };
         boxPadre.className = "bg-blue-50 p-2.5 rounded-xl border border-blue-100 transition-colors cursor-pointer hover:bg-blue-100";
       } else {
-        txtPadreRp.innerText = toro.rp_padre ? `RP: ${toro.rp_padre}` : "";
+        txtPadreRp.innerText = toro.rp_padre ? `RP: ${mostrarRpLimpio(toro.rp_padre)}` : "";
         boxPadre.onclick = null;
         boxPadre.className = "bg-blue-50 p-2.5 rounded-xl border border-blue-100 transition-colors";
       }
 
       const madreEncontrada = buscarAnimalPorTerminoEstricto(nombreMadre, toro.rp_madre, false);
       if (madreEncontrada && nombreMadre !== "No registrada" && nombreMadre !== "-") {
-        txtMadreRp.innerText = `RP: ${madreEncontrada.rp || 'N/D'}`;
+        txtMadreRp.innerText = `RP: ${mostrarRpLimpio(madreEncontrada.rp) || 'N/D'}`;
         boxMadre.onclick = () => {
           cerrarFichaToro();
           if (esToroReproductor(madreEncontrada)) {
@@ -2327,7 +2337,7 @@
         };
         boxMadre.className = "bg-pink-50 p-2.5 rounded-xl border border-pink-100 transition-colors cursor-pointer hover:bg-pink-100";
       } else {
-        txtMadreRp.innerText = toro.rp_madre ? `RP: ${toro.rp_madre}` : "";
+        txtMadreRp.innerText = toro.rp_madre ? `RP: ${mostrarRpLimpio(toro.rp_madre)}` : "";
         boxMadre.onclick = null;
         boxMadre.className = "bg-pink-50 p-2.5 rounded-xl border border-pink-100 transition-colors";
       }
@@ -2335,7 +2345,7 @@
       const img = document.getElementById("toro-img");
       const placeholder = document.getElementById("toro-foto-placeholder");
       
-      const rpIdentificador = toro.rp || toro.id;
+      const rpIdentificador = mostrarRpLimpio(toro.rp) || toro.id;
       let photoUrl = localStorage.getItem(`toro_foto_${rpIdentificador}`);
 
       if (!photoUrl && navigator.onLine && typeof supabaseClient !== 'undefined') {
@@ -2367,7 +2377,7 @@
     async function guardarFotoToroSupabase(event) {
       let file = event.target.files[0];
       if (!file || !toroActual) return;
-      const rp = toroActual.rp || toroActual.id;
+      const rp = mostrarRpLimpio(toroActual.rp) || toroActual.id;
 
       if (file.type.startsWith('image/')) {
         file = await comprimirImagen(file, 1000, 0.75);
@@ -2414,11 +2424,10 @@
 
       const entidad = esToro ? toroActual : animalActual;
       if (!entidad) return;
-      const rp = entidad.rp || entidad.id;
+      const rp = mostrarRpLimpio(entidad.rp) || entidad.id;
       const storageKey = esToro ? `galeria_toro_items_${rp}` : `galeria_items_${rp}`;
       const nombreBase = limpiarNombreArchivoGaleria(item.nombre, rp, esToro);
 
-      // 1. Borrar del caché local (incluyendo posibles copias repetidas con el mismo nombre base)
       let localGaleria = JSON.parse(localStorage.getItem(storageKey) || "[]");
       localGaleria = localGaleria.filter(i => {
         const baseI = limpiarNombreArchivoGaleria(i.nombre, rp, esToro);
@@ -2428,7 +2437,6 @@
         localStorage.setItem(storageKey, JSON.stringify(localGaleria));
       } catch (e) {}
 
-      // 2. Borrar de Supabase Storage si está online (incluye duplicados en el bucket con mismo nombre base)
       if (navigator.onLine && typeof supabaseClient !== 'undefined') {
         try {
           const prefijoBusqueda = esToro ? `galeria_toro_${rp}_` : `galeria_${rp}_`;
@@ -2462,7 +2470,7 @@
       const files = Array.from(event.target.files || []);
       if (!files.length || !animalActual) return;
 
-      const rp = animalActual.rp || animalActual.id;
+      const rp = mostrarRpLimpio(animalActual.rp) || animalActual.id;
       const container = document.getElementById("ficha-galeria");
       if (container) container.innerHTML = `<p class="text-xs text-blue-600 col-span-4 font-bold animate-pulse">💾 Optimizando y comprimiendo archivos...</p>`;
 
@@ -2522,7 +2530,7 @@
       if (!animalActual) return;
       const container = document.getElementById("ficha-galeria");
       if (!container) return;  
-      const rp = animalActual.rp || animalActual.id;
+      const rp = mostrarRpLimpio(animalActual.rp) || animalActual.id;
 
       const localItems = JSON.parse(localStorage.getItem(`galeria_items_${rp}`) || "[]");
       const mapaItems = new Map();
@@ -2586,7 +2594,7 @@
       const files = Array.from(event.target.files || []);
       if (!files.length || !toroActual) return;
 
-      const rp = toroActual.rp || toroActual.id;
+      const rp = mostrarRpLimpio(toroActual.rp) || toroActual.id;
       const container = document.getElementById("toro-galeria");
       if (container) container.innerHTML = `<p class="text-xs text-blue-600 col-span-4 font-bold animate-pulse">💾 Optimizando y comprimiendo archivos...</p>`;
 
@@ -2646,7 +2654,7 @@
       if (!toroActual) return;
       const container = document.getElementById("toro-galeria");
       if (!container) return;  
-      const rp = toroActual.rp || toroActual.id;
+      const rp = mostrarRpLimpio(toroActual.rp) || toroActual.id;
 
       const localItems = JSON.parse(localStorage.getItem(`galeria_toro_items_${rp}`) || "[]");
       const mapaItems = new Map();
@@ -2808,30 +2816,25 @@
         candidatos = ganadoMemoria.filter(a => !esToroReproductor(a));
       }
 
-      if (rpTermino) {
-        const rpMatch = candidatos.find(a => a.rp && String(a.rp).toLowerCase().trim() === String(rpTermino).toLowerCase().trim());
+      const rpNorm = normalizarRp(rpTermino);
+      if (rpNorm) {
+        const rpMatch = candidatos.find(a => normalizarRp(a.rp) === rpNorm);
         if (rpMatch) return rpMatch;
       }
 
       if (nombreTermino) {
         const tStr = String(nombreTermino).toLowerCase().trim();
         if (tStr && tStr !== "no registrado" && tStr !== "no registrada" && tStr !== "-") {
-          const soloDigitos = tStr.replace(/\D/g, '');
-          if (soloDigitos) {
-            const rpMatchNum = candidatos.find(a => a.rp && String(a.rp).toLowerCase().trim() === soloDigitos);
-            if (rpMatchNum) return rpMatchNum;
-          }
-
           const nomMatch = candidatos.find(a => a.nombre && String(a.nombre).toLowerCase().trim() === tStr);
           if (nomMatch) return nomMatch;
 
-          const rpExactMatch = candidatos.find(a => a.rp && String(a.rp).toLowerCase().trim() === tStr);
+          const rpExactMatch = candidatos.find(a => normalizarRp(a.rp) === normalizarRp(tStr));
           if (rpExactMatch) return rpExactMatch;
 
-          if (soloDigitos) {
+          if (rpNorm) {
             return {
-              id: `temp_${soloDigitos}`,
-              rp: soloDigitos,
+              id: `temp_${rpNorm}`,
+              rp: mostrarRpLimpio(rpTermino),
               nombre: nombreTermino,
               categoria: esBuscandoPadre ? 'Toro' : 'Vientre',
               tipo: 'Registrado en Sistema',
@@ -2847,9 +2850,9 @@
 
     async function abrirFichaAnimal(animal) {
       animalActual = animal;
-      document.getElementById("ficha-rp").innerText = animal.rp || "-";
+      document.getElementById("ficha-rp").innerText = mostrarRpLimpio(animal.rp) || "-";
       document.getElementById("ficha-nombre").innerText = animal.nombre || "Sin nombre";
-      document.getElementById("ficha-hba").innerText = animal.hba || "-";
+      document.getElementById("ficha-hba").innerText = mostrarRpLimpio(animal.hba) || "-";
       
       const nombrePadre = animal.padre || animal.nombre_padre || "No registrado";
       const nombreMadre = animal.madre || animal.nombre_madre || "No registrada";
@@ -2863,7 +2866,7 @@
       const padreEncontrado = buscarAnimalPorTerminoEstricto(nombrePadre, animal.rp_padre, true);
       
       if (padreEncontrado && nombrePadre !== "No registrado" && nombrePadre !== "-") {
-        txtPadreRp.innerText = `RP: ${padreEncontrado.rp || 'N/D'}`;
+        txtPadreRp.innerText = `RP: ${mostrarRpLimpio(padreEncontrado.rp) || 'N/D'}`;
         boxPadre.onclick = () => {
           cerrarFichaAnimal();
           if (esToroReproductor(padreEncontrado)) {
@@ -2874,7 +2877,7 @@
         };
         boxPadre.className = "bg-blue-50 p-2.5 rounded-xl border border-blue-100 transition-colors cursor-pointer hover:bg-blue-100";
       } else {
-        txtPadreRp.innerText = animal.rp_padre ? `RP: ${animal.rp_padre}` : "";
+        txtPadreRp.innerText = animal.rp_padre ? `RP: ${mostrarRpLimpio(animal.rp_padre)}` : "";
         boxPadre.onclick = null;
         boxPadre.className = "bg-blue-50 p-2.5 rounded-xl border border-blue-100 transition-colors";
       }
@@ -2884,7 +2887,7 @@
       const madreEncontrada = buscarAnimalPorTerminoEstricto(nombreMadre, animal.rp_madre, false);
       
       if (madreEncontrada && nombreMadre !== "No registrada" && nombreMadre !== "-") {
-        txtMadreRp.innerText = `RP: ${madreEncontrada.rp || 'N/D'}`;
+        txtMadreRp.innerText = `RP: ${mostrarRpLimpio(madreEncontrada.rp) || 'N/D'}`;
         boxMadre.onclick = () => {
           cerrarFichaAnimal();
           if (esToroReproductor(madreEncontrada)) {
@@ -2895,7 +2898,7 @@
         };
         boxMadre.className = "bg-pink-50 p-2.5 rounded-xl border border-pink-100 transition-colors cursor-pointer hover:bg-pink-100";
       } else {
-        txtMadreRp.innerText = animal.rp_madre ? `RP: ${animal.rp_madre}` : "";
+        txtMadreRp.innerText = animal.rp_madre ? `RP: ${mostrarRpLimpio(animal.rp_madre)}` : "";
         boxMadre.onclick = null;
         boxMadre.className = "bg-pink-50 p-2.5 rounded-xl border border-pink-100 transition-colors";
       }
@@ -2903,7 +2906,7 @@
       const img = document.getElementById("ficha-img");
       const placeholder = document.getElementById("ficha-foto-placeholder");
       
-      const rpIdentificador = animal.rp || animal.id;
+      const rpIdentificador = mostrarRpLimpio(animal.rp) || animal.id;
       let photoUrl = localStorage.getItem(`foto_${rpIdentificador}`);
 
       if (!photoUrl && navigator.onLine && typeof supabaseClient !== 'undefined') {
@@ -2935,7 +2938,7 @@
     async function guardarFotoAnimalSupabase(event) {
       let file = event.target.files[0];
       if (!file || !animalActual) return;
-      const rp = animalActual.rp || animalActual.id;
+      const rp = mostrarRpLimpio(animalActual.rp) || animalActual.id;
 
       if (file.type.startsWith('image/')) {
         file = await comprimirImagen(file, 1000, 0.75);
@@ -2968,13 +2971,14 @@
     function agregarCria() {
       const inputCria = document.getElementById("nueva-cria-rp");
       if (!inputCria || !animalActual) return;
-      const criaRp = inputCria.value.trim();
+      const criaRp = mostrarRpLimpio(inputCria.value);
       if (!criaRp) return;
       
-      let crias = JSON.parse(localStorage.getItem(`crias_${animalActual.id || animalActual.rp}`) || "[]");
-      if (!crias.includes(criaRp)) {
+      const keyRp = mostrarRpLimpio(animalActual.rp) || animalActual.id;
+      let crias = JSON.parse(localStorage.getItem(`crias_${keyRp}`) || "[]");
+      if (!crias.some(c => normalizarRp(c) === normalizarRp(criaRp))) {
         crias.push(criaRp);
-        localStorage.setItem(`crias_${animalActual.id || animalActual.rp}`, JSON.stringify(crias));
+        localStorage.setItem(`crias_${keyRp}`, JSON.stringify(crias));
       }
       
       inputCria.value = "";
@@ -2986,20 +2990,22 @@
       const container = document.getElementById("ficha-crias-lista");
       if (!container) return;
 
-      let crias = JSON.parse(localStorage.getItem(`crias_${animalActual.id || animalActual.rp}`) || "[]");
+      const keyRp = mostrarRpLimpio(animalActual.rp) || animalActual.id;
+      let crias = JSON.parse(localStorage.getItem(`crias_${keyRp}`) || "[]");
       if (crias.length === 0) {
         container.innerHTML = `<p class="text-gray-500">No hay crías registradas.</p>`;
         return;
       }
 
       container.innerHTML = crias.map(c => {
-        const animalCria = ganadoMemoria.find(a => a.rp && String(a.rp).toLowerCase() === String(c).toLowerCase());
+        const criaLimpia = mostrarRpLimpio(c);
+        const animalCria = ganadoMemoria.find(a => normalizarRp(a.rp) === normalizarRp(criaLimpia));
         
         if (animalCria) {
           return `
             <div onclick='abrirFichaAnimal(${JSON.stringify(animalCria).replace(/'/g, "&#39;")})' class="bg-white p-2 rounded-lg border border-green-200 flex justify-between items-center cursor-pointer hover:bg-green-50 transition-colors shadow-sm">
               <div>
-                <span class="font-extrabold text-green-900">RP: ${animalCria.rp}</span>
+                <span class="font-extrabold text-green-900">RP: ${mostrarRpLimpio(animalCria.rp)}</span>
                 <span class="text-xs text-gray-700 ml-1.5">(${animalCria.nombre || 'Sin nombre'})</span>
               </div>
               <span class="text-[10px] text-blue-700 font-bold">Ver ➔</span>
@@ -3008,7 +3014,7 @@
           return `
             <div class="bg-white p-2 rounded-lg border flex justify-between items-center shadow-sm">
               <div>
-                <span class="font-bold text-gray-800">Cría RP: ${c}</span>
+                <span class="font-bold text-gray-800">Cría RP: ${criaLimpia}</span>
                 <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold ml-2">Pendiente</span>
               </div>
             </div>`;
@@ -3022,13 +3028,13 @@
       if (!container) return;
       
       const nombreToro = (toroActual.nombre || "").toLowerCase().trim();
-      const rpToro = String(toroActual.rp || "").toLowerCase().trim();
+      const rpToro = normalizarRp(toroActual.rp);
 
       const serviciosToro = serviciosMemoria.filter(s => {
         const tS = String(s.toro_utilizado || "").toLowerCase().trim();
         if (!tS) return false;
         return (nombreToro && (nombreToro.includes(tS) || tS.includes(nombreToro))) || 
-               (rpToro && (rpToro.includes(tS) || tS.includes(rpToro)));
+               (rpToro && (rpToro.includes(normalizarRp(tS)) || normalizarRp(tS).includes(rpToro)));
       });
 
       if (serviciosToro.length === 0) {
@@ -3037,7 +3043,7 @@
       }
 
       container.innerHTML = serviciosToro.map(s => {
-        const rpVaca = s.rp !== undefined ? s.rp : s.vaca_rp;
+        const rpVaca = mostrarRpLimpio(s.rp !== undefined ? s.rp : s.vaca_rp);
         return `
           <div class="bg-white p-2 rounded border flex justify-between items-center shadow-sm">
             <div>
@@ -3071,7 +3077,7 @@
       let vacaRp = document.getElementById("srv-vaca-sel").getAttribute("data-rp");
 
       if (!animalId && searchInputVal) {
-        const animalEncontrado = ganadoMemoria.find(a => String(a.rp).toLowerCase() === searchInputVal.toLowerCase() || String(a.nombre).toLowerCase() === searchInputVal.toLowerCase());
+        const animalEncontrado = ganadoMemoria.find(a => normalizarRp(a.rp) === normalizarRp(searchInputVal) || String(a.nombre).toLowerCase() === searchInputVal.toLowerCase());
         if (animalEncontrado) {
           animalId = animalEncontrado.id || animalEncontrado.rp;
           vacaRp = animalEncontrado.rp;
@@ -3085,7 +3091,7 @@
         return alert("Por favor seleccioná o ingresá un RP de vaca válido.");
       }
 
-      const rpLimpio = String(vacaRp).replace(/\D/g, '');
+      const rpLimpio = mostrarRpLimpio(vacaRp).replace(/\D/g, '');
       const rpNumerico = rpLimpio ? Number(rpLimpio) : null;
 
       if (!rpNumerico) {
@@ -3160,7 +3166,7 @@
 
       const matches = ganadoMemoria.filter(a => {
         if (esToroReproductor(a)) return false;
-        const rp = a.rp ? String(a.rp).toLowerCase() : "";
+        const rp = mostrarRpLimpio(a.rp).toLowerCase();
         const nombre = a.nombre ? String(a.nombre).toLowerCase() : "";
         return rp.includes(q) || nombre.includes(q);
       }).slice(0, 5);
@@ -3172,8 +3178,8 @@
       }
 
       res.innerHTML = matches.map(a => `
-        <div onclick="seleccionarVaca('${a.id || a.rp}', '${a.rp}', '${a.nombre || ''}')" class="p-2 hover:bg-gray-100 cursor-pointer text-xs font-semibold flex justify-between">
-          <span>RP: ${a.rp}</span>
+        <div onclick="seleccionarVaca('${a.id || a.rp}', '${mostrarRpLimpio(a.rp)}', '${(a.nombre || '').replace(/'/g, "\\'")}')" class="p-2 hover:bg-gray-100 cursor-pointer text-xs font-semibold flex justify-between">
+          <span>RP: ${mostrarRpLimpio(a.rp)}</span>
           <span class="text-gray-500">${a.nombre || ''}</span>
         </div>
       `).join("");
@@ -3183,11 +3189,11 @@
     function seleccionarVaca(id, rp, nombre) {
       document.getElementById("srv-vaca-id").value = id;
       const selEl = document.getElementById("srv-vaca-sel");
-      selEl.innerText = `Seleccionada: RP ${rp} ${nombre}`;
-      selEl.setAttribute("data-rp", rp);
+      selEl.innerText = `Seleccionada: RP ${mostrarRpLimpio(rp)} ${nombre}`;
+      selEl.setAttribute("data-rp", mostrarRpLimpio(rp));
       selEl.setAttribute("data-nombre", nombre);
       document.getElementById("srv-vaca-results").classList.add("hidden");
-      document.getElementById("srv-vaca-search").value = rp;
+      document.getElementById("srv-vaca-search").value = mostrarRpLimpio(rp);
     }
 
     function filtrarServiciosLista() {
@@ -3201,7 +3207,7 @@
       }
 
       const filtrados = serviciosMemoria.filter(s => {
-        const rpVaca = String(s.rp !== undefined ? s.rp : s.vaca_rp || "").toLowerCase();
+        const rpVaca = mostrarRpLimpio(s.rp !== undefined ? s.rp : s.vaca_rp).toLowerCase();
         return rpVaca.includes(q);
       });
 
@@ -3216,8 +3222,8 @@
         return;
       }
       contenedor.innerHTML = lista.map(s => {
-        const rpVaca = s.rp !== undefined ? s.rp : s.vaca_rp;
-        const animalVaca = ganadoMemoria.find(a => String(a.rp).toLowerCase() === String(rpVaca).toLowerCase());
+        const rpVaca = mostrarRpLimpio(s.rp !== undefined ? s.rp : s.vaca_rp);
+        const animalVaca = ganadoMemoria.find(a => normalizarRp(a.rp) === normalizarRp(rpVaca));
         const nombreVacaStr = animalVaca && animalVaca.nombre ? ` (${animalVaca.nombre})` : '';
         const tipoServ = s.tipo_servicio || 'IA';
 
@@ -3287,13 +3293,13 @@
 
         const serviciosDelDia = serviciosMemoria.filter(s => s.fecha_servicio === fechaActualStr);
         let serviciosHtml = serviciosDelDia.map(ev => {
-          const rpVaca = ev.rp !== undefined ? ev.rp : ev.vaca_rp;
+          const rpVaca = mostrarRpLimpio(ev.rp !== undefined ? ev.rp : ev.vaca_rp);
           return `<div class="bg-green-600 text-white text-[9px] font-bold p-1 rounded mt-1 shadow-sm truncate">🧬 Serv. RP ${rpVaca}</div>`;
         }).join("");
 
         const partosDelDia = serviciosMemoria.filter(s => s.fecha_parto_estimada === fechaActualStr);
         let partosHtml = partosDelDia.map(ev => {
-          const rpVaca = ev.rp !== undefined ? ev.rp : ev.vaca_rp;
+          const rpVaca = mostrarRpLimpio(ev.rp !== undefined ? ev.rp : ev.vaca_rp);
           return `<div class="bg-blue-600 text-white text-[9px] font-bold p-1 rounded mt-1 shadow-sm truncate">🐄 Parto RP ${rpVaca}</div>`;
         }).join("");
 
@@ -3326,7 +3332,7 @@
         containerServicios.innerHTML = `<p class="text-xs text-gray-400 italic">No hay servicios registrados en este día.</p>`;
       } else {
         containerServicios.innerHTML = serviciosDelDia.map(s => {
-          const rpVaca = s.rp !== undefined ? s.rp : s.vaca_rp;
+          const rpVaca = mostrarRpLimpio(s.rp !== undefined ? s.rp : s.vaca_rp);
           const tipoServ = s.tipo_servicio || 'IA';
           const toroUso = s.toro_utilizado || 'No especificado';
           return `
@@ -3350,7 +3356,7 @@
         containerPartos.innerHTML = `<p class="text-xs text-gray-400 italic">No hay partos previstos (FPP) para este día.</p>`;
       } else {
         containerPartos.innerHTML = partosDelDia.map(s => {
-          const rpVaca = s.rp !== undefined ? s.rp : s.vaca_rp;
+          const rpVaca = mostrarRpLimpio(s.rp !== undefined ? s.rp : s.vaca_rp);
           const tipoServ = s.tipo_servicio || 'IA';
           const toroUso = s.toro_utilizado || 'No especificado';
           return `
