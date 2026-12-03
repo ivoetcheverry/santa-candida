@@ -28,10 +28,59 @@
       console.warn('Iniciando en modo offline sin cliente Supabase:', e);
     }
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js', { scope: './' })
-        .then(reg => console.log('SW listo para modo offline:', reg.scope))
-        .catch(err => console.warn('Error SW:', err));
+    let nuevoWorkerEsperando = null;
+    let recargandoPorActualizacion = false;
+
+    function mostrarBannerActualizacion() {
+      const banner = document.getElementById("banner-actualizacion");
+      if (banner) banner.classList.remove("hidden");
+    }
+
+    function aplicarActualizacionApp() {
+      if (nuevoWorkerEsperando) {
+        nuevoWorkerEsperando.postMessage({ type: "SKIP_WAITING" });
+      } else {
+        window.location.reload();
+      }
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (recargandoPorActualizacion) return;
+        recargandoPorActualizacion = true;
+        window.location.reload();
+      });
+
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" })
+          .then((reg) => {
+            console.log("SW listo para modo offline:", reg.scope);
+
+            if (reg.waiting) {
+              nuevoWorkerEsperando = reg.waiting;
+              mostrarBannerActualizacion();
+            }
+
+            reg.addEventListener("updatefound", () => {
+              const installing = reg.installing;
+              if (!installing) return;
+
+              installing.addEventListener("statechange", () => {
+                if (installing.state === "installed" && navigator.serviceWorker.controller) {
+                  nuevoWorkerEsperando = installing;
+                  mostrarBannerActualizacion();
+                }
+              });
+            });
+
+            document.addEventListener("visibilitychange", () => {
+              if (document.visibilityState === "visible" && navigator.onLine) {
+                reg.update().catch(() => {});
+              }
+            });
+          })
+          .catch((err) => console.warn("Error SW:", err));
+      });
     }
 
     window.addEventListener('online', () => {
@@ -807,6 +856,17 @@
       <img id="visor-img-grande" class="max-w-full max-h-[75vh] object-contain rounded-lg" />
       <p id="visor-indicador" class="text-white text-xs mt-3 font-semibold"></p>
     </div>
+  </div>
+
+  <!-- BANNER DE ACTUALIZACIÓN DISPONIBLE -->
+  <div id="banner-actualizacion" class="fixed bottom-4 inset-x-3 max-w-md mx-auto bg-green-950 text-white p-3.5 rounded-2xl shadow-2xl border border-green-600 hidden z-[70] flex items-center justify-between gap-3">
+    <div class="text-xs">
+      <p class="font-extrabold text-green-300">🔄 Nueva versión disponible</p>
+      <p class="text-green-100 mt-0.5">Hay cambios listos en la app.</p>
+    </div>
+    <button type="button" onclick="aplicarActualizacionApp()" class="bg-white text-green-950 hover:bg-green-100 font-extrabold text-xs px-3.5 py-2 rounded-xl shrink-0 shadow">
+      Actualizar
+    </button>
   </div>
 
   <script>

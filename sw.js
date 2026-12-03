@@ -1,8 +1,9 @@
-const CACHE_NAME = "santa-candida-offline-v1";
+const APP_VERSION = "2026-12-02-v1"; // <-- Cambiá esto cada vez que subas una nueva versión
+const CACHE_NAME = `santa-candida-offline-${APP_VERSION}`;
 
 const CORE_ASSETS = [
   "./",
-  "./index.html",
+  "./index_7.html",
   "./manifest.json",
   "./logo.png"
 ];
@@ -14,13 +15,10 @@ const CDN_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // 1. Cachear archivos locales obligatorios
       await cache.addAll(CORE_ASSETS);
 
-      // 2. Cachear CDNs uno por uno sin que un fallo aborte la instalación
       await Promise.allSettled(
         CDN_ASSETS.map(async (url) => {
           try {
@@ -29,7 +27,6 @@ self.addEventListener("install", (event) => {
               await cache.put(url, response);
             }
           } catch (err) {
-            // Si falla con CORS, intentar modo no-cors para guardar respuesta opaca
             try {
               const opaqueRes = await fetch(url, { mode: "no-cors" });
               if (opaqueRes) await cache.put(url, opaqueRes);
@@ -53,15 +50,19 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
 
-  // Ignorar llamadas a la API/Storage de Supabase y métodos POST/PUT/DELETE
   if (req.method !== "GET" || req.url.includes("supabase.co")) {
     return;
   }
 
-  // Navegación HTML: Cache-First con fallback garantizado a index.html
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
     event.respondWith(
       caches.match(req, { ignoreSearch: true }).then((cached) => {
@@ -69,24 +70,25 @@ self.addEventListener("fetch", (event) => {
           .then((netRes) => {
             if (netRes && netRes.ok) {
               const copy = netRes.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.put("./index_7.html", copy.clone());
+                cache.put("./", copy);
+              });
             }
             return netRes;
           })
           .catch(() => null);
 
-        // Si ya está en caché, abrir al instante (0ms) y actualizar en segundo plano
         if (cached) return cached;
 
         return networkFetch.then((netRes) => {
-          return netRes || caches.match("./index.html") || caches.match("./");
+          return netRes || caches.match("./index_7.html") || caches.match("./");
         });
       })
     );
     return;
   }
 
-  // Resto de assets (JS, CSS, imágenes, CDNs): Cache-First + guardado dinámico
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
