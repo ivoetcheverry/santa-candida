@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+\<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -1048,14 +1048,6 @@
         precs: { gest: "0.76", nacer: "0.83", dest: "0.80", leche: "0.49", final: "0.65", ce: "0.75", altura: "0.80", egd: "0.68", egc: "0.70", aob: "0.68", gi: "0.69", cm: "0.68" },
         percs: { gest: "35%", nacer: "95%", dest: "20%", leche: "100%", final: "30%", ce: "2%", altura: "25%", egd: "30%", egc: "35%", aob: "75%", gi: "10%", cm: "80%" }
       },
-```[cite: 5, 6, 7]
-
-### Dónde pegarlo en `index.html`
-Abrí `const TOROS_CATALOGO_INICIAL = [` y pegalo justo después de la apertura del array (antes de `toro-771`), guardá y refrescá la app[cite: 7]. 
-
-*(Nota: en la ficha del toro ya tenés `toro-771` con `rp_padre: "795"`, así que al sumarlo también va a quedar vinculado como padre ahí mismo)[cite: 5, 7].*
-
-¿Querés agregar algún otro toro más o necesitás que te pase el archivo completo?
       { 
         id: "toro-gardel", 
         nombre: "TRES MARIAS A689 GARDEL", 
@@ -2024,7 +2016,7 @@ Abrí `const TOROS_CATALOGO_INICIAL = [` y pegalo justo después de la apertura 
         const alertaRojaHTML = sinServicio 
           ? `<div class="bg-red-50 text-red-700 border border-red-200 text-[10px] px-2 py-1 rounded font-bold mt-1 inline-flex items-center gap-1 shadow-sm">⚠️ Sin Servicio Previo</div>` 
           : '';
-        const idEscapado = String(n.id || '').replace(/'/g, "\\'");
+        const idEscapado = String(n.id || '').replace(/'/g, "\'");
 
         return `
           <tr class="hover:bg-green-50 transition-colors">
@@ -2753,7 +2745,7 @@ Abrí `const TOROS_CATALOGO_INICIAL = [` y pegalo justo después de la apertura 
       container.innerHTML = visorFotosActuales.map((item, index) => {
         const esVideo = item.tipo === 'video';
         let contenidoVisual = esVideo 
-          ? `<video src="${item.url}" class="w-full h-full object-cover pointer-events-none" onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full bg-gray-200 text-[10px] text-gray-500\'>Video local</div>'"></video><div class="absolute inset-0 flex items-center justify-center bg-black/40"><span class="text-white text-[10px] font-bold bg-black/60 px-1 py-0.5 rounded">▶ Video</span></div>`
+          ? `<video src="${item.url}" class="w-full h-full object-cover pointer-events-none" onerror="this.parentElement.innerHTML='<div class='flex items-center justify-center h-full bg-gray-200 text-[10px] text-gray-500'>Video local</div>'"></video><div class="absolute inset-0 flex items-center justify-center bg-black/40"><span class="text-white text-[10px] font-bold bg-black/60 px-1 py-0.5 rounded">▶ Video</span></div>`
           : `<img src="${item.url}" class="w-full h-full object-cover" onerror="this.src='logo.png'">`;
 
         return `
@@ -2877,7 +2869,7 @@ Abrí `const TOROS_CATALOGO_INICIAL = [` y pegalo justo después de la apertura 
       container.innerHTML = visorFotosActuales.map((item, index) => {
         const esVideo = item.tipo === 'video';
         let contenidoVisual = esVideo 
-          ? `<video src="${item.url}" class="w-full h-full object-cover pointer-events-none" onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full bg-gray-200 text-[10px] text-gray-500\'>Video local</div>'"></video><div class="absolute inset-0 flex items-center justify-center bg-black/40"><span class="text-white text-[10px] font-bold bg-black/60 px-1 py-0.5 rounded">▶ Video</span></div>`
+          ? `<video src="${item.url}" class="w-full h-full object-cover pointer-events-none" onerror="this.parentElement.innerHTML='<div class='flex items-center justify-center h-full bg-gray-200 text-[10px] text-gray-500'>Video local</div>'"></video><div class="absolute inset-0 flex items-center justify-center bg-black/40"><span class="text-white text-[10px] font-bold bg-black/60 px-1 py-0.5 rounded">▶ Video</span></div>`
           : `<img src="${item.url}" class="w-full h-full object-cover" onerror="this.src='logo.png'">`;
 
         return `
@@ -3354,7 +3346,7 @@ Abrí `const TOROS_CATALOGO_INICIAL = [` y pegalo justo después de la apertura 
       }
 
       res.innerHTML = matches.map(a => `
-        <div onclick="seleccionarVaca('${a.id || a.rp}', '${mostrarRpLimpio(a.rp)}', '${(a.nombre || '').replace(/'/g, "\\'")}')" class="p-2 hover:bg-gray-100 cursor-pointer text-xs font-semibold flex justify-between">
+        <div onclick="seleccionarVaca('${a.id || a.rp}', '${mostrarRpLimpio(a.rp)}', '${(a.nombre || '').replace(/'/g, "\'")}')" class="p-2 hover:bg-gray-100 cursor-pointer text-xs font-semibold flex justify-between">
           <span>RP: ${mostrarRpLimpio(a.rp)}</span>
           <span class="text-gray-500">${a.nombre || ''}</span>
         </div>
