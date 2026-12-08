@@ -1,4 +1,4 @@
-const APP_VERSION = "2026-12-08-v2"; // <-- Cambiá esto cada vez que subas una nueva versión
+const APP_VERSION = "2026-12-08-v3";
 const CACHE_NAME = `santa-candida-offline-${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -17,7 +17,15 @@ const CDN_ASSETS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      await cache.addAll(CORE_ASSETS);
+      // Cachea cada archivo base de forma segura para que uno que falle no rompa todo
+      await Promise.allSettled(
+        CORE_ASSETS.map(async (url) => {
+          const res = await fetch(url, { cache: "reload" });
+          if (res && res.ok) {
+            await cache.put(url, res);
+          }
+        })
+      );
 
       await Promise.allSettled(
         CDN_ASSETS.map(async (url) => {
@@ -26,11 +34,11 @@ self.addEventListener("install", (event) => {
             if (response && (response.ok || response.type === "opaque")) {
               await cache.put(url, response);
             }
-          } catch (err) {
+          } catch (_) {
             try {
               const opaqueRes = await fetch(url, { mode: "no-cors" });
               if (opaqueRes) await cache.put(url, opaqueRes);
-            } catch (_) {}
+            } catch (__) {}
           }
         })
       );
@@ -63,52 +71,65 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Navegación / HTML: prioriza caché si existe, y siempre tiene fallback a index.html
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
     event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((cached) => {
-        const networkFetch = fetch(req)
-          .then((netRes) => {
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached =
+          (await cache.match(req, { ignoreSearch: true })) ||
+          (await cache.match("./index.html")) ||
+          (await cache.match("./"));
+
+        const networkUpdate = fetch(req)
+          .then(async (netRes) => {
             if (netRes && netRes.ok) {
-              const copy = netRes.clone();
-              caches.open(CACHE_NAME).then((cache) => {
-                cache.put("./index.html", copy.clone());
-                cache.put("./", copy);
-              });
+              await cache.put("./index.html", netRes.clone());
+              await cache.put("./", netRes.clone());
             }
             return netRes;
           })
           .catch(() => null);
 
-        if (cached) return cached;
+        if (cached) {
+          event.waitUntil(networkUpdate);
+          return cached;
+        }
 
-        return networkFetch.then((netRes) => {
-          return netRes || caches.match("./index.html") || caches.match("./");
-        });
-      })
+        const netRes = await networkUpdate;
+        return (
+          netRes ||
+          (await cache.match("./index.html")) ||
+          (await cache.match("./")) ||
+          new Response("Sin conexión", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } })
+        );
+      })()
     );
     return;
   }
 
+  // Otros recursos (CSS, JS, imágenes, CDN): Cache First con actualización en segundo plano
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(req, { ignoreSearch: true });
 
-      return fetch(req)
-        .then((netRes) => {
+      const networkPromise = fetch(req)
+        .then(async (netRes) => {
           if (netRes && (netRes.ok || netRes.type === "opaque")) {
-            const copy = netRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            await cache.put(req, netRes.clone());
           }
           return netRes;
         })
-        .catch(() => new Response("", { status: 503, statusText: "Offline" }));
-    })
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+
+      const netRes = await networkPromise;
+      return netRes || new Response("", { status: 503, statusText: "Offline" });
+    })()
   );
 });
-```[cite: 11]
-
-Con esto ya queda todo alineado:
-* El HTML (`index.html`) registra `./sw.js`, escucha `updatefound` y `visibilitychange`, y muestra el banner con el botón **Actualizar**[cite: 10].
-* El `sw.js` cachea `./index.html`, borra las versiones viejas de caché al activarse y responde al mensaje `SKIP_WAITING` cuando el usuario toca el botón[cite: 11].
-
-¿Querés que también te pase la corrección de fecha local de Argentina (`toLocaleDateString('en-CA')`) para `index.html`, o lo subís así primero?
