@@ -1024,6 +1024,38 @@
       },
       { id: "toro-735", nombre: "RP 735", hba: "Pendiente", rp: "735", padre: "Halcón", rp_padre: "8554", madre: "262", rp_madre: "262", pedigree: "Halcón x 262 (RP 262)", criador: "Cabaña Santa Cándida", propietario: "Cabaña Santa Cándida", sexo: "M", tipo: "Toro Reproductor", es_propio: true },
       { id: "toro-yanquetruz", nombre: "TRES MARIAS C337 YANQUETRUZ T/E", hba: "888590", rp: "C337", fecha_nacimiento: "2022-04-16", padre: "DON JOSE 176 MAXI-T/E", madre: "TRES MARIAS B074 GARDEL 9946-T/E", pedigree: "Maxi x Gardel x Credito", criador: "Cabaña Tres Marías de Gutiérrez", propietario: "Lenti, Legaccio, Agroganadera Pucon, GENPRO", sexo: "M", tipo: "Toro Reproductor", es_propio: false },
+      {
+        id: "toro-mateo-795",
+        nombre: "INDIO NUEVO 795 ENTRADOR 326-FIV- MATEO",
+        apodo: "MATEO",
+        hba: "862321",
+        rp: "795",
+        fecha_nacimiento: "2019-09-03",
+        peso_nacer: 38,
+        peso_205d: 340,
+        peso_ano: 560,
+        peso_maduro: 970,
+        frame: 5,
+        circunferencia_escrotal: 46.0,
+        pedigree: "ENTRADOR X BRUTAL X CONTRATO",
+        criador: "Cabaña Santa Rosa",
+        propietario: "Cabaña Santa Rosa",
+        sexo: "M",
+        tipo: "Toro Reproductor",
+        es_propio: false,
+        tiene_deps: true,
+        deps: { gest: "-1.0", nacer: "+1.1", dest: "+10.1", leche: "-3.7", final: "+26.7", ce: "+2.2", altura: "+2.2", egd: "+0.35", egc: "+0.56", aob: "+0.5", gi: "+0.09", cm: "-0.6" },
+        precs: { gest: "0.76", nacer: "0.83", dest: "0.80", leche: "0.49", final: "0.65", ce: "0.75", altura: "0.80", egd: "0.68", egc: "0.70", aob: "0.68", gi: "0.69", cm: "0.68" },
+        percs: { gest: "35%", nacer: "95%", dest: "20%", leche: "100%", final: "30%", ce: "2%", altura: "25%", egd: "30%", egc: "35%", aob: "75%", gi: "10%", cm: "80%" }
+      },
+```[cite: 5, 6, 7]
+
+### Dónde pegarlo en `index.html`
+Abrí `const TOROS_CATALOGO_INICIAL = [` y pegalo justo después de la apertura del array (antes de `toro-771`), guardá y refrescá la app[cite: 7]. 
+
+*(Nota: en la ficha del toro ya tenés `toro-771` con `rp_padre: "795"`, así que al sumarlo también va a quedar vinculado como padre ahí mismo)[cite: 5, 7].*
+
+¿Querés agregar algún otro toro más o necesitás que te pase el archivo completo?
       { 
         id: "toro-gardel", 
         nombre: "TRES MARIAS A689 GARDEL", 
