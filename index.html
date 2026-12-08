@@ -28,6 +28,22 @@
       console.warn('Iniciando en modo offline sin cliente Supabase:', e);
     }
 
+    function obtenerFechaHoyArg() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Argentina/Buenos_Aires',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date());
+      } catch (e) {
+        const d = new Date();
+        const offsetArg = -3 * 60;
+        const localArg = new Date(d.getTime() + (offsetArg - d.getTimezoneOffset()) * 60000);
+        return localArg.toISOString().split('T')[0];
+      }
+    }
+
     let nuevoWorkerEsperando = null;
     let recargandoPorActualizacion = false;
 
@@ -913,6 +929,30 @@
         precs: { gest: "0.23", nacer: "0.29", dest: "0.27", leche: "0.22", final: "0.22", ce: "0.21", altura: "0.25", egd: "0.17", egc: "0.18", aob: "0.16", gi: "0.17", cm: "0.16" },
         percs: { gest: "90%", nacer: "70%", dest: "10%", leche: "95%", final: "10%", ce: "50%", altura: "15%", egd: "80%", egc: "-", aob: "90%", gi: "55%", cm: "40%" }
       },
+      {
+        id: "toro-jaque-mate",
+        nombre: "ESENCIAL JOCKEY (JAQUE MATE)",
+        apodo: "JAQUE MATE",
+        hba: "877604",
+        rp: "1039",
+        fecha_nacimiento: "2020-07-23",
+        peso_nacer: 32,
+        peso_205d: 239,
+        peso_ano: 420,
+        peso_maduro: 900,
+        frame: 4,
+        circunferencia_escrotal: 41.0,
+        pedigree: "ESENCIAL X EMPERADOR X BRIGADIER",
+        criador: "Cab. La Esencia / Cab. La Maruca / Santa Margarita De Obligado SA / Hugo Badell Cartasso / Cab. Don Romeo",
+        propietario: "Cab. La Esencia / Cab. La Maruca / Santa Margarita De Obligado SA / Hugo Badell Cartasso / Cab. Don Romeo",
+        sexo: "M",
+        tipo: "Toro Reproductor",
+        es_propio: false,
+        tiene_deps: true,
+        deps: { gest: "-0.6", nacer: "-0.9", dest: "+0.1", leche: "-0.5", final: "+6.4", ce: "+1.2", altura: "-0.1", egd: "+0.46", egc: "+0.67", aob: "+3.4", gi: "-0.01", cm: "-0.1" },
+        precs: { gest: "0.59", nacer: "0.69", dest: "0.67", leche: "0.47", final: "0.54", ce: "0.65", altura: "0.51", egd: "0.53", egc: "0.55", aob: "0.54", gi: "0.58", cm: "0.54" },
+        percs: { gest: "45%", nacer: "25%", dest: "95%", leche: "75%", final: "90%", ce: "50%", altura: "95%", egd: "15%", egc: "30%", aob: "15%", gi: "55%", cm: "45%" }
+      },
       { 
         id: "toro-escolta", 
         nombre: "LUQUENSE 2389 ENTRADOR 1590-T/E (ESCOLTA)", 
@@ -1074,7 +1114,7 @@
     ];
 
     document.addEventListener("DOMContentLoaded", () => {
-      const hoy = new Date().toISOString().split("T")[0];
+      const hoy = obtenerFechaHoyArg();
       const inputFecha = document.getElementById("srv-fecha");
       if (inputFecha) {
         inputFecha.value = hoy;
@@ -1512,7 +1552,7 @@
 
       document.getElementById("ap-piquete-id").value = piqueteId;
       document.getElementById("ap-sugerencias").classList.add("hidden");
-      const hoy = new Date().toISOString().split("T")[0];
+      const hoy = obtenerFechaHoyArg();
 
       if (itemId) {
         const item = (piq.animales || []).find(a => a.id === itemId);
@@ -1848,7 +1888,7 @@
       const worksheet = XLSX.utils.json_to_sheet(filas);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Piquetes");
-      const fechaHoy = new Date().toISOString().split('T')[0];
+      const fechaHoy = obtenerFechaHoyArg();
       XLSX.writeFile(workbook, `Piquetes_Santa_Candida_${fechaHoy}.xlsx`);
     }
 
@@ -1982,7 +2022,7 @@
 
     function abrirModalNuevoNacimiento() {
       document.getElementById("form-nuevo-nacimiento").reset();
-      document.getElementById("nuevo-nac-fecha").value = new Date().toISOString().split("T")[0];
+      document.getElementById("nuevo-nac-fecha").value = obtenerFechaHoyArg();
       const btnGuardar = document.getElementById("btn-guardar-nacimiento");
       if (btnGuardar) {
         btnGuardar.disabled = false;
@@ -2213,7 +2253,7 @@
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Nacimientos SRA");
 
-      const fechaHoy = new Date().toISOString().split('T')[0];
+      const fechaHoy = obtenerFechaHoyArg();
       const sufijoSexo = filtroSexo === 'M' ? '_Machos' : filtroSexo === 'F' ? '_Hembras' : '_Todos';
       XLSX.writeFile(workbook, `Registro_Nacimientos_SRA_Santa_Candida${sufijoSexo}_${fechaHoy}.xlsx`);
       cerrarModalExportarExcel();
@@ -3166,7 +3206,7 @@
       const inputFecha = document.getElementById("srv-fecha");
       const divFPP = document.getElementById("srv-fpp");
       if (!inputFecha || !divFPP) return;
-      let f = inputFecha.value || new Date().toISOString().split("T")[0];
+      let f = inputFecha.value || obtenerFechaHoyArg();
       const d = new Date(f + "T00:00:00");
       d.setDate(d.getDate() + 283);
       divFPP.innerText = d.toISOString().split("T")[0];
@@ -3201,7 +3241,7 @@
         return alert("⚠️ El RP de la vaca debe contener números válidos.");
       }
 
-      let fechaServ = document.getElementById("srv-fecha").value || new Date().toISOString().split("T")[0];
+      let fechaServ = document.getElementById("srv-fecha").value || obtenerFechaHoyArg();
       const fpp = calcularFPPStr(fechaServ);
 
       const servicio = {
@@ -3230,6 +3270,7 @@
 
       alert("✅ Servicio guardado con éxito.");
       document.getElementById("form-servicio").reset();
+      document.getElementById("srv-fecha").value = obtenerFechaHoyArg();
       actualizarFPP();
       document.getElementById("srv-vaca-sel").innerText = "";
       document.getElementById("srv-vaca-id").value = "";
@@ -3387,7 +3428,7 @@
         html += `<div class="bg-gray-50/50 border rounded-lg p-1.5 min-h-[95px] text-gray-300 select-none"><span class="text-[10px] font-bold">${diaNum}</span></div>`;
       }
 
-      const hoyStr = new Date().toISOString().split("T")[0];
+      const hoyStr = obtenerFechaHoyArg();
       for (let dia = 1; dia <= totalDiasMes; dia++) {
         const mesStr = String(mes + 1).padStart(2, '0');
         const diaStr = String(dia).padStart(2, '0');

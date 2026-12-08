@@ -1,9 +1,9 @@
-const APP_VERSION = "2026-12-02-v1"; // <-- Cambiá esto cada vez que subas una nueva versión
+const APP_VERSION = "2026-12-08-v2"; // <-- Cambiá esto cada vez que subas una nueva versión
 const CACHE_NAME = `santa-candida-offline-${APP_VERSION}`;
 
 const CORE_ASSETS = [
   "./",
-  "./index_7.html",
+  "./index.html",
   "./manifest.json",
   "./logo.png"
 ];
@@ -71,7 +71,7 @@ self.addEventListener("fetch", (event) => {
             if (netRes && netRes.ok) {
               const copy = netRes.clone();
               caches.open(CACHE_NAME).then((cache) => {
-                cache.put("./index_7.html", copy.clone());
+                cache.put("./index.html", copy.clone());
                 cache.put("./", copy);
               });
             }
@@ -82,7 +82,7 @@ self.addEventListener("fetch", (event) => {
         if (cached) return cached;
 
         return networkFetch.then((netRes) => {
-          return netRes || caches.match("./index_7.html") || caches.match("./");
+          return netRes || caches.match("./index.html") || caches.match("./");
         });
       })
     );
@@ -105,3 +105,10 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+```[cite: 11]
+
+Con esto ya queda todo alineado:
+* El HTML (`index.html`) registra `./sw.js`, escucha `updatefound` y `visibilitychange`, y muestra el banner con el botón **Actualizar**[cite: 10].
+* El `sw.js` cachea `./index.html`, borra las versiones viejas de caché al activarse y responde al mensaje `SKIP_WAITING` cuando el usuario toca el botón[cite: 11].
+
+¿Querés que también te pase la corrección de fecha local de Argentina (`toLocaleDateString('en-CA')`) para `index.html`, o lo subís así primero?
