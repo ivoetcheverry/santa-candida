@@ -3219,13 +3219,40 @@
       if (!container) return;
       
       const nombreToro = (toroActual.nombre || "").toLowerCase().trim();
+      const apodoToro = (toroActual.apodo || "").toLowerCase().trim();
       const rpToro = normalizarRp(toroActual.rp);
+
+      const coincidePalabraCompleta = (texto, termino) => {
+        if (!texto || !termino) return false;
+        const escapado = termino.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`(^|[^a-z0-9áéíóúüñ])${escapado}([^a-z0-9áéíóúüñ]|$)`, 'i').test(texto);
+      };
+
+      const coincideRpToro = (valorServicio, rpBuscado) => {
+        if (!rpBuscado) return false;
+        const valStr = String(valorServicio || "").trim().toLowerCase();
+        if (!valStr) return false;
+        const rpNorm = normalizarRp(valStr);
+        if (rpNorm && rpNorm === rpBuscado) return true;
+        // Evita que "759" haga match dentro de números más largos o HBA como "91688700"
+        const tokens = valStr.split(/[^a-z0-9]+/).filter(Boolean);
+        return tokens.some(tok => normalizarRp(tok) === rpBuscado);
+      };
 
       const serviciosToro = serviciosMemoria.filter(s => {
         const tS = String(s.toro_utilizado || "").toLowerCase().trim();
         if (!tS) return false;
-        return (nombreToro && (nombreToro.includes(tS) || tS.includes(nombreToro))) || 
-               (rpToro && (rpToro.includes(normalizarRp(tS)) || normalizarRp(tS).includes(rpToro)));
+
+        if (rpToro && coincideRpToro(tS, rpToro)) return true;
+        if (nombreToro && tS === nombreToro) return true;
+        if (apodoToro && coincidePalabraCompleta(tS, apodoToro)) return true;
+
+        // Si el toro tiene nombre largo (ej. "HERJA LUCIDO 358 NAPOLITANO"), exigir match por palabras significativas
+        // y nunca confundirlo con otro toro por un número suelto.
+        if (nombreToro && tS.length >= 4 && coincidePalabraCompleta(nombreToro, tS)) {
+          return true;
+        }
+        return false;
       });
 
       if (serviciosToro.length === 0) {
