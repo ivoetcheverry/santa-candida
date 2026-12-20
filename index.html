@@ -11,11 +11,18 @@
   <meta name="theme-color" content="#166534">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Librería para exportar Excel directamente desde la App Web -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     const SUPABASE_URL = 'https://xmaplzwncqxvmlbsczif.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_zw24fTE6pgi0SJppwyw7pQ_0eNVR-Bp';
+
+    const KEYS_CACHE = {
+      ganado: 'ganado_santa_candida',
+      servicios: 'servicios_santa_candida',
+      nacimientos: 'nacimientos_santa_candida',
+      piquetes: 'piquetes_santa_candida'
+    };
+
     var supabaseClient = undefined;
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
@@ -48,54 +55,49 @@
     let recargandoPorActualizacion = false;
 
     function mostrarBannerActualizacion() {
-      const banner = document.getElementById("banner-actualizacion");
-      if (banner) banner.classList.remove("hidden");
+      const banner = document.getElementById('banner-actualizacion');
+      if (banner) banner.classList.remove('hidden');
     }
 
     function aplicarActualizacionApp() {
       if (nuevoWorkerEsperando) {
-        nuevoWorkerEsperando.postMessage({ type: "SKIP_WAITING" });
+        nuevoWorkerEsperando.postMessage({ type: 'SKIP_WAITING' });
       } else {
         window.location.reload();
       }
     }
 
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (recargandoPorActualizacion) return;
         recargandoPorActualizacion = true;
         window.location.reload();
       });
 
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
           .then((reg) => {
-            console.log("SW listo para modo offline:", reg.scope);
-
             if (reg.waiting) {
               nuevoWorkerEsperando = reg.waiting;
               mostrarBannerActualizacion();
             }
-
-            reg.addEventListener("updatefound", () => {
+            reg.addEventListener('updatefound', () => {
               const installing = reg.installing;
               if (!installing) return;
-
-              installing.addEventListener("statechange", () => {
-                if (installing.state === "installed" && navigator.serviceWorker.controller) {
+              installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
                   nuevoWorkerEsperando = installing;
                   mostrarBannerActualizacion();
                 }
               });
             });
-
-            document.addEventListener("visibilitychange", () => {
-              if (document.visibilityState === "visible" && navigator.onLine) {
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible' && navigator.onLine) {
                 reg.update().catch(() => {});
               }
             });
           })
-          .catch((err) => console.warn("Error SW:", err));
+          .catch((err) => console.warn('Error SW:', err));
       });
     }
 
@@ -114,16 +116,21 @@
 </head>
 <body class="bg-gray-100 text-gray-900 pb-12 antialiased selection:bg-green-200">
 
+  <div id="banner-actualizacion" class="hidden bg-amber-500 text-gray-950 text-xs font-bold px-3 py-2 flex justify-between items-center gap-2 sticky top-0 z-50">
+    <span>Hay una versión nueva de Santa Cándida disponible.</span>
+    <button onclick="aplicarActualizacionApp()" class="bg-gray-950 text-white px-3 py-1 rounded-lg shrink-0">Actualizar</button>
+  </div>
+
   <header class="bg-green-800 text-white p-3 shadow-md sticky top-0 z-40">
     <div class="max-w-4xl mx-auto space-y-2">
       <div class="flex justify-between items-center gap-2">
         <h1 class="text-base sm:text-lg font-bold flex items-center gap-2 min-w-0">
-          <img src="./logo.png" alt="Santa Cándida" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-green-600 bg-white shrink-0" onerror="this.onerror=null; this.src='logo.png';"> 
+          <img src="./logo.png" alt="Santa Cándida" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-green-600 bg-white shrink-0" onerror="this.onerror=null; this.src='logo.png';">
           <span class="truncate">Santa Cándida</span>
         </h1>
         <span id="estado-red" class="text-[11px] bg-amber-600 px-2.5 py-1 rounded-full font-bold shrink-0 shadow-sm">Verificando...</span>
       </div>
-      
+
       <nav class="flex gap-1.5 bg-green-900/60 p-1 rounded-xl text-xs font-semibold overflow-x-auto no-scrollbar whitespace-nowrap touch-scroll">
         <button onclick="cambiarVista('inventario')" id="btn-inventario" class="px-3 py-1.5 rounded-lg bg-white text-green-900 font-bold shadow shrink-0">Inventario</button>
         <button onclick="cambiarVista('toros')" id="btn-toros" class="px-3 py-1.5 rounded-lg text-green-100 hover:bg-green-700 shrink-0">Toros</button>
@@ -135,10 +142,10 @@
   </header>
 
   <main class="max-w-4xl mx-auto p-3 sm:p-4">
-    <!-- VISTA INVENTARIO (Hembras / Vientres) -->
+    <!-- INVENTARIO -->
     <section id="vista-inventario" class="space-y-3">
       <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center gap-2">
-        <input type="text" id="input-buscar" oninput="filtrarGanado()" placeholder="🔍 Buscar RP, Nombre, Padre o HBA..." class="w-full p-2.5 text-sm border rounded-lg outline-none focus:ring-2 focus:ring-green-600 bg-gray-50/50">
+        <input type="text" id="input-buscar" oninput="filtrarGanado()" placeholder="🔍 Buscar RP, Nombre, Padre, Madre o HBA..." class="w-full p-2.5 text-sm border rounded-lg outline-none focus:ring-2 focus:ring-green-600 bg-gray-50/50">
         <button onclick="forzarRecargaSupa()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold px-3 py-2.5 rounded-lg shrink-0">🔄 Sincronizar</button>
       </div>
       <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto touch-scroll">
@@ -150,7 +157,7 @@
               <th class="p-2.5 sm:p-3">HBA</th>
               <th class="p-2.5 sm:p-3 whitespace-nowrap">Padre</th>
               <th class="p-2.5 sm:p-3 whitespace-nowrap">Madre</th>
-              <th class="p-2.5 sm:p-3">Tipo</th>
+              <th class="p-2.5 sm:p-3">Obs</th>
             </tr>
           </thead>
           <tbody id="tabla-body" class="divide-y text-gray-800"></tbody>
@@ -158,7 +165,7 @@
       </div>
     </section>
 
-    <!-- VISTA TOROS -->
+    <!-- TOROS -->
     <section id="vista-toros" class="hidden space-y-3">
       <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100">
         <input type="text" id="input-buscar-toro" oninput="filtrarToros()" placeholder="🔍 Buscar toro por RP, Nombre o HBA..." class="w-full p-2.5 text-sm border rounded-lg outline-none focus:ring-2 focus:ring-blue-600 bg-gray-50/50">
@@ -170,8 +177,8 @@
               <th class="p-2.5 sm:p-3">RP</th>
               <th class="p-2.5 sm:p-3 whitespace-nowrap">Nombre / Toro</th>
               <th class="p-2.5 sm:p-3">HBA</th>
-              <th class="p-2.5 sm:p-3 whitespace-nowrap">C. Escrotal</th>
-              <th class="p-2.5 sm:p-3 whitespace-nowrap">Tipo</th>
+              <th class="p-2.5 sm:p-3 whitespace-nowrap">Color</th>
+              <th class="p-2.5 sm:p-3 whitespace-nowrap">Obs</th>
             </tr>
           </thead>
           <tbody id="tabla-toros-body" class="divide-y text-gray-800"></tbody>
@@ -179,7 +186,7 @@
       </div>
     </section>
 
-    <!-- VISTA SERVICIOS -->
+    <!-- SERVICIOS -->
     <section id="vista-servicios" class="hidden space-y-5">
       <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 space-y-4 max-w-lg mx-auto">
         <h2 class="text-base sm:text-lg font-bold text-gray-800">🧬 Registrar Nuevo Servicio / IA</h2>
@@ -191,7 +198,7 @@
             <input type="hidden" id="srv-vaca-id">
             <p id="srv-vaca-sel" class="text-xs font-bold text-green-700 mt-1"></p>
           </div>
-          
+
           <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1">Tipo de Servicio:</label>
             <div class="grid grid-cols-3 gap-2">
@@ -252,32 +259,357 @@
       </div>
     </section>
 
-    <!-- El resto del HTML se mantiene igual que en index_11.html -->
+    <!-- NACIMIENTOS SRA -->
+    <section id="vista-nacimientos" class="hidden space-y-3">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center flex-wrap gap-2">
+        <div>
+          <h2 class="text-base font-bold text-gray-800">🐣 Nacimientos SRA</h2>
+          <p class="text-xs text-gray-500">Registros sincronizados o guardados localmente.</p>
+        </div>
+        <button onclick="exportarNacimientosExcel()" class="bg-green-700 hover:bg-green-800 text-white text-xs font-bold px-3 py-2 rounded-lg">Exportar Excel</button>
+      </div>
+      <div id="contenedor-nacimientos" class="space-y-2"></div>
+    </section>
+
+    <!-- PIQUETES -->
+    <section id="vista-piquetes" class="hidden space-y-3">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+        <h2 class="text-base font-bold text-gray-800">🚧 Piquetes</h2>
+        <p class="text-xs text-gray-500">Distribución de lotes y potreros.</p>
+      </div>
+      <div id="contenedor-piquetes" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
   </main>
 
+  <!-- MODAL CALENDARIO -->
+  <div id="modal-calendario" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-4 space-y-3 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-gray-800">📅 Calendario de Servicios y Partos</h3>
+        <button onclick="cerrarModalCalendario()" class="text-sm font-bold px-2.5 py-1 rounded-lg bg-gray-200 hover:bg-gray-300">✕</button>
+      </div>
+      <div id="calendario-contenido" class="space-y-2 text-xs"></div>
+    </div>
+  </div>
+
   <script>
+    let ganadoMemoria = [];
+    let serviciosMemoria = [];
+    let nacimientosMemoria = [];
+    let piquetesMemoria = [];
+    let tieneColObservacionesServicios = true;
+
+    function leerCache(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function guardarCache(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', key, e);
+      }
+    }
+
+    function normalizarRp(rp) {
+      return String(rp ?? '').replace(/\D/g, '').replace(/^0+/, '');
+    }
+
+    function mostrarRpLimpio(rp) {
+      return String(rp ?? '').trim();
+    }
+
+    function calcularFPPStr(fechaStr) {
+      const base = fechaStr ? new Date(fechaStr + 'T12:00:00') : new Date();
+      if (Number.isNaN(base.getTime())) return '';
+      base.setDate(base.getDate() + 283);
+      return base.toISOString().split('T')[0];
+    }
+
+    function actualizarFPP() {
+      const f = document.getElementById('srv-fecha')?.value;
+      const out = document.getElementById('srv-fpp');
+      if (out) out.textContent = f ? calcularFPPStr(f) : '-';
+    }
+
+    function marcarEstadoOnline(online, textoExtra = '') {
+      const badge = document.getElementById('estado-red');
+      if (!badge) return;
+      if (online) {
+        badge.className = 'text-[11px] bg-emerald-500 text-white px-2.5 py-1 rounded-full font-bold shrink-0 shadow-sm';
+        badge.textContent = textoExtra || 'Online';
+      } else {
+        badge.className = 'text-[11px] bg-red-600 text-white px-2.5 py-1 rounded-full font-bold shrink-0 shadow-sm';
+        badge.textContent = textoExtra || 'Offline';
+      }
+    }
+
+    function cambiarVista(vista) {
+      const vistas = ['inventario', 'toros', 'servicios', 'nacimientos', 'piquetes'];
+      vistas.forEach((v) => {
+        const sec = document.getElementById('vista-' + v);
+        const btn = document.getElementById('btn-' + v);
+        if (sec) sec.classList.toggle('hidden', v !== vista);
+        if (btn) {
+          btn.className = v === vista
+            ? 'px-3 py-1.5 rounded-lg bg-white text-green-900 font-bold shadow shrink-0'
+            : 'px-3 py-1.5 rounded-lg text-green-100 hover:bg-green-700 shrink-0';
+        }
+      });
+    }
+
+    function esMacho(item) {
+      const sexo = String(item.sexo ?? '').trim().toLowerCase();
+      return sexo === 'm' || sexo === 'macho' || sexo === 'toro';
+    }
+
+    function filtrarGanado() {
+      const q = (document.getElementById('input-buscar')?.value || '').toLowerCase().trim();
+      const tbody = document.getElementById('tabla-body');
+      if (!tbody) return;
+
+      const hembras = ganadoMemoria.filter((a) => !esMacho(a));
+      const filtrados = q
+        ? hembras.filter((a) => [
+            a.rp, a.nombre, a.hba, a.rp_padre, a.nombre_padre, a.rp_madre, a.nombre_madre, a.observaciones
+          ].some((v) => String(v ?? '').toLowerCase().includes(q)))
+        : hembras;
+
+      if (!filtrados.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No hay registros de inventario para mostrar.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map((a) => {
+        const padre = a.rp_padre || a.nombre_padre || '-';
+        const madre = a.rp_madre || a.nombre_madre || '-';
+        return `
+          <tr class="hover:bg-gray-50">
+            <td class="p-2.5 sm:p-3 font-bold">${mostrarRpLimpio(a.rp)}</td>
+            <td class="p-2.5 sm:p-3">${a.nombre || '-'}</td>
+            <td class="p-2.5 sm:p-3">${a.hba || '-'}</td>
+            <td class="p-2.5 sm:p-3">${padre}</td>
+            <td class="p-2.5 sm:p-3">${madre}</td>
+            <td class="p-2.5 sm:p-3">${a.observaciones || 'Normal'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filtrarToros() {
+      const q = (document.getElementById('input-buscar-toro')?.value || '').toLowerCase().trim();
+      const tbody = document.getElementById('tabla-toros-body');
+      if (!tbody) return;
+
+      const machos = ganadoMemoria.filter((a) => esMacho(a));
+      const filtrados = q
+        ? machos.filter((a) => [a.rp, a.nombre, a.hba, a.color, a.observaciones].some((v) => String(v ?? '').toLowerCase().includes(q)))
+        : machos;
+
+      if (!filtrados.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-500">No hay toros cargados.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map((t) => `
+        <tr class="hover:bg-gray-50">
+          <td class="p-2.5 sm:p-3 font-bold">${mostrarRpLimpio(t.rp)}</td>
+          <td class="p-2.5 sm:p-3">${t.nombre || '-'}</td>
+          <td class="p-2.5 sm:p-3">${t.hba || '-'}</td>
+          <td class="p-2.5 sm:p-3">${t.color || '-'}</td>
+          <td class="p-2.5 sm:p-3">${t.observaciones || 'Normal'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function poblarSelectToros() {
+      const sel = document.getElementById('srv-toro-select');
+      if (!sel) return;
+      const machos = ganadoMemoria.filter((a) => esMacho(a));
+      sel.innerHTML = '<option value="">Seleccionar toro del inventario...</option>' + machos.map((t) => {
+        const label = `RP ${mostrarRpLimpio(t.rp)} - ${t.nombre || 'Sin nombre'}`;
+        return `<option value="${label}">${label}</option>`;
+      }).join('');
+    }
+
+    function sincronizarToroSelect(sel) {
+      const input = document.getElementById('srv-toro');
+      if (input && sel.value) input.value = sel.value;
+    }
+
+    function seleccionarTipoServicio(tipo) {
+      const hidden = document.getElementById('srv-tipo');
+      if (hidden) hidden.value = tipo;
+      ['IA', 'Natural', 'Repaso'].forEach((t) => {
+        const btn = document.getElementById('btntipo-' + t);
+        if (!btn) return;
+        btn.className = t === tipo
+          ? 'p-2 text-xs font-bold rounded-lg border bg-green-50 border-green-600 text-green-800 transition-all'
+          : 'p-2 text-xs font-bold rounded-lg border bg-white border-gray-200 text-gray-700 transition-all';
+      });
+    }
+
+    function buscarVacaParaServicio() {
+      const input = document.getElementById('srv-vaca-search');
+      const box = document.getElementById('srv-vaca-results');
+      if (!input || !box) return;
+      const q = input.value.trim().toLowerCase();
+      if (!q) {
+        box.classList.add('hidden');
+        return;
+      }
+      const matches = ganadoMemoria.filter((a) => !esMacho(a) && (
+        normalizarRp(a.rp).includes(normalizarRp(q)) ||
+        String(a.nombre || '').toLowerCase().includes(q)
+      )).slice(0, 12);
+
+      if (!matches.length) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.innerHTML = matches.map((a) => `
+        <button type="button" onclick="seleccionarVacaServicio('${a.id ?? a.rp}', '${mostrarRpLimpio(a.rp)}', '${(a.nombre || '').replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-2 text-xs hover:bg-green-50 border-b last:border-b-0">
+          <span class="font-bold">RP ${mostrarRpLimpio(a.rp)}</span> ${a.nombre ? `- ${a.nombre}` : ''}
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    function seleccionarVacaServicio(id, rp, nombre) {
+      document.getElementById('srv-vaca-id').value = id;
+      document.getElementById('srv-vaca-search').value = rp;
+      const sel = document.getElementById('srv-vaca-sel');
+      sel.setAttribute('data-rp', rp);
+      sel.textContent = `Seleccionada: RP ${rp}${nombre ? ` (${nombre})` : ''}`;
+      document.getElementById('srv-vaca-results').classList.add('hidden');
+    }
+
     function cambiarObservacionServicio() {
-      const sel = document.getElementById("srv-observaciones-opcion");
-      const txt = document.getElementById("srv-observaciones-texto");
+      const sel = document.getElementById('srv-observaciones-opcion');
+      const txt = document.getElementById('srv-observaciones-texto');
       if (!sel || !txt) return;
-      if (sel.value === "Otros") {
-        txt.classList.remove("hidden");
+      if (sel.value === 'Otros') {
+        txt.classList.remove('hidden');
         txt.focus();
       } else {
-        txt.classList.add("hidden");
-        txt.value = "";
+        txt.classList.add('hidden');
+        txt.value = '';
       }
+    }
+
+    function renderizarServicios(lista = serviciosMemoria) {
+      const cont = document.getElementById('contenedor-servicios');
+      if (!cont) return;
+      if (!lista.length) {
+        cont.innerHTML = '<div class="bg-white p-4 rounded-xl text-xs text-gray-500 col-span-full">No hay servicios registrados.</div>';
+        return;
+      }
+      cont.innerHTML = lista.map((s) => {
+        const obs = s.observaciones || 'Normal';
+        return `
+          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-gray-100 space-y-1">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-sm text-green-800">Vaca RP ${mostrarRpLimpio(s.rp)}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 font-semibold">${s.tipo_servicio || 'IA'}</span>
+            </div>
+            <p class="text-xs text-gray-700">Toro: <span class="font-semibold">${s.toro_utilizado || 'No especificado'}</span></p>
+            <p class="text-xs text-gray-600">Serv: ${s.fecha_servicio || '-'} · FPP: <span class="font-semibold text-blue-700">${s.fecha_parto_estimada || '-'}</span></p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Obs: <span class="font-semibold text-gray-700">${obs}</span></p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filtrarServiciosLista() {
+      const q = (document.getElementById('input-buscar-servicio')?.value || '').trim().toLowerCase();
+      if (!q) return renderizarServicios(serviciosMemoria);
+      const filtrados = serviciosMemoria.filter((s) =>
+        normalizarRp(s.rp).includes(normalizarRp(q)) ||
+        String(s.toro_utilizado || '').toLowerCase().includes(q) ||
+        String(s.observaciones || '').toLowerCase().includes(q)
+      );
+      renderizarServicios(filtrados);
+    }
+
+    function abrirModalCalendario() {
+      const modal = document.getElementById('modal-calendario');
+      const cont = document.getElementById('calendario-contenido');
+      if (!modal || !cont) return;
+      const ordenados = [...serviciosMemoria].sort((a, b) => String(a.fecha_parto_estimada || '').localeCompare(String(b.fecha_parto_estimada || '')));
+      cont.innerHTML = ordenados.length ? ordenados.map((s) => `
+        <div class="p-2.5 rounded-lg border bg-gray-50 space-y-0.5">
+          <div class="font-bold text-gray-900">FPP ${s.fecha_parto_estimada || '-'} · Vaca RP ${mostrarRpLimpio(s.rp)} (${s.tipo_servicio || 'IA'})</div>
+          <div class="text-gray-600">Toro: ${s.toro_utilizado || 'No especificado'} · Servicio: ${s.fecha_servicio || '-'}</div>
+          <div class="text-gray-700"><span class="font-semibold text-gray-900">Obs:</span> ${s.observaciones || 'Normal'}</div>
+        </div>
+      `).join('') : '<p class="text-gray-500">Sin eventos cargados.</p>';
+      modal.classList.remove('hidden');
+    }
+
+    function cerrarModalCalendario() {
+      document.getElementById('modal-calendario')?.classList.add('hidden');
+    }
+
+    function renderNacimientos() {
+      const cont = document.getElementById('contenedor-nacimientos');
+      if (!cont) return;
+      if (!nacimientosMemoria.length) {
+        cont.innerHTML = '<div class="bg-white p-4 rounded-xl text-xs text-gray-500">Sin nacimientos registrados.</div>';
+        return;
+      }
+      cont.innerHTML = nacimientosMemoria.map((n) => `
+        <div class="bg-white p-3 rounded-xl shadow-sm border text-xs flex justify-between gap-2">
+          <span class="font-bold">Cría RP ${mostrarRpLimpio(n.rp_cria)} · Vaca RP ${mostrarRpLimpio(n.vaca_rp)}</span>
+          <span>${n.fecha_nacimiento || '-'} · ${n.sexo || ''}</span>
+        </div>
+      `).join('');
+    }
+
+    function exportarNacimientosExcel() {
+      if (!window.XLSX) return alert('Librería XLSX no disponible.');
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(nacimientosMemoria);
+      XLSX.utils.book_append_sheet(wb, ws, 'Nacimientos');
+      XLSX.writeFile(wb, 'nacimientos_santa_candida.xlsx');
+    }
+
+    function renderPiquetes() {
+      const cont = document.getElementById('contenedor-piquetes');
+      if (!cont) return;
+      if (!piquetesMemoria.length) {
+        cont.innerHTML = '<div class="bg-white p-4 rounded-xl text-xs text-gray-500 col-span-full">Sin piquetes configurados.</div>';
+        return;
+      }
+      cont.innerHTML = piquetesMemoria.map((p) => {
+        const cant = Array.isArray(p.animales) ? p.animales.length : 0;
+        return `
+          <div class="bg-white p-3.5 rounded-xl shadow-sm border space-y-1">
+            <div class="font-bold text-sm text-green-900">${p.nombre || p.id || 'Piquete'}</div>
+            <div class="text-xs text-gray-600">${p.descripcion || ''}</div>
+            <div class="text-[11px] font-semibold text-gray-500">Animales: ${cant}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     async function guardarServicio(e) {
       e.preventDefault();
-      
-      const searchInputVal = document.getElementById("srv-vaca-search").value.trim();
-      let animalId = document.getElementById("srv-vaca-id").value;
-      let vacaRp = document.getElementById("srv-vaca-sel").getAttribute("data-rp");
+
+      const searchInputVal = document.getElementById('srv-vaca-search').value.trim();
+      let animalId = document.getElementById('srv-vaca-id').value;
+      let vacaRp = document.getElementById('srv-vaca-sel').getAttribute('data-rp');
 
       if (!animalId && searchInputVal) {
-        const animalEncontrado = ganadoMemoria.find(a => normalizarRp(a.rp) === normalizarRp(searchInputVal) || String(a.nombre).toLowerCase() === searchInputVal.toLowerCase());
+        const animalEncontrado = ganadoMemoria.find((a) =>
+          normalizarRp(a.rp) === normalizarRp(searchInputVal) ||
+          String(a.nombre || '').toLowerCase() === searchInputVal.toLowerCase()
+        );
         if (animalEncontrado) {
           animalId = animalEncontrado.id || animalEncontrado.rp;
           vacaRp = animalEncontrado.rp;
@@ -287,24 +619,19 @@
         }
       }
 
-      if (!vacaRp) {
-        return alert("Por favor seleccioná o ingresá un RP de vaca válido.");
-      }
+      if (!vacaRp) return alert('Por favor seleccioná o ingresá un RP de vaca válido.');
 
       const rpLimpio = mostrarRpLimpio(vacaRp).replace(/\D/g, '');
       const rpNumerico = rpLimpio ? Number(rpLimpio) : null;
+      if (!rpNumerico) return alert('⚠️ El RP de la vaca debe contener números válidos.');
 
-      if (!rpNumerico) {
-        return alert("⚠️ El RP de la vaca debe contener números válidos.");
-      }
-
-      let fechaServ = document.getElementById("srv-fecha").value || obtenerFechaHoyArg();
+      const fechaServ = document.getElementById('srv-fecha').value || obtenerFechaHoyArg();
       const fpp = calcularFPPStr(fechaServ);
 
-      const obsOpcion = document.getElementById("srv-observaciones-opcion")?.value || "Normal";
-      const obsTexto = document.getElementById("srv-observaciones-texto")?.value.trim() || "";
-      const observacionesFinal = obsOpcion === "Otros"
-        ? (obsTexto || "Otros")
+      const obsOpcion = document.getElementById('srv-observaciones-opcion')?.value || 'Normal';
+      const obsTexto = document.getElementById('srv-observaciones-texto')?.value.trim() || '';
+      const observacionesFinal = obsOpcion === 'Otros'
+        ? (obsTexto || 'Otros')
         : (obsTexto ? `${obsOpcion} - ${obsTexto}` : obsOpcion);
 
       const servicio = {
@@ -313,35 +640,142 @@
         rp: rpNumerico,
         fecha_servicio: fechaServ,
         fecha_parto_estimada: fpp,
-        tipo_servicio: document.getElementById("srv-tipo").value,
-        toro_utilizado: document.getElementById("srv-toro").value || 'No especificado',
+        tipo_servicio: document.getElementById('srv-tipo').value,
+        toro_utilizado: document.getElementById('srv-toro').value || 'No especificado',
         observaciones: observacionesFinal,
-        estado: "pendiente"
+        estado: 'pendiente'
       };
 
       serviciosMemoria.unshift(servicio);
-      localStorage.setItem("servicios_santa_candida", JSON.stringify(serviciosMemoria));
+      guardarCache(KEYS_CACHE.servicios, serviciosMemoria);
+      renderizarServicios();
 
-      if (navigator.onLine && typeof supabaseClient !== 'undefined') {
+      if (navigator.onLine && supabaseClient) {
         try {
-          await supabaseClient.from('servicios').insert([servicio]);
+          const payload = tieneColObservacionesServicios
+            ? servicio
+            : (({ observaciones, ...resto }) => resto)(servicio);
+
+          let { error } = await supabaseClient.from('servicios').insert([payload]);
+          if (error && tieneColObservacionesServicios && String(error.message || '').toLowerCase().includes('observaciones')) {
+            tieneColObservacionesServicios = false;
+            const { observaciones, ...sinObs } = servicio;
+            ({ error } = await supabaseClient.from('servicios').insert([sinObs]));
+          }
+          if (error) console.warn('Error insertando servicio en Supabase:', error);
+          else await recargarServiciosDesdeSupa();
         } catch (err) {
-          console.warn("Servicio guardado en caché local:", err);
+          console.warn('Servicio guardado en caché local:', err);
         }
       }
 
-      await recargarServiciosDesdeSupa();
-
-      alert("✅ Servicio guardado con éxito.");
-      document.getElementById("form-servicio").reset();
-      document.getElementById("srv-observaciones-opcion").value = "Normal";
+      alert('✅ Servicio guardado con éxito.');
+      document.getElementById('form-servicio').reset();
+      document.getElementById('srv-observaciones-opcion').value = 'Normal';
       cambiarObservacionServicio();
-      document.getElementById("srv-fecha").value = obtenerFechaHoyArg();
+      document.getElementById('srv-fecha').value = obtenerFechaHoyArg();
       actualizarFPP();
-      document.getElementById("srv-vaca-sel").innerText = "";
-      document.getElementById("srv-vaca-id").value = "";
-      if (toroActual) renderServiciosToro();
+      document.getElementById('srv-vaca-sel').textContent = '';
+      document.getElementById('srv-vaca-id').value = '';
     }
+
+    async function recargarServiciosDesdeSupa() {
+      if (!navigator.onLine || !supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient.from('servicios').select('*').order('fecha_servicio', { ascending: false });
+        if (!error && Array.isArray(data)) {
+          const cachePrevio = leerCache(KEYS_CACHE.servicios);
+          const obsPorId = new Map(cachePrevio.map((x) => [x.id, x.observaciones]));
+          serviciosMemoria = data.map((row) => ({
+            ...row,
+            observaciones: row.observaciones ?? obsPorId.get(row.id) ?? 'Normal'
+          }));
+          guardarCache(KEYS_CACHE.servicios, serviciosMemoria);
+          renderizarServicios();
+        }
+      } catch (e) {
+        console.warn('No se pudieron recargar servicios:', e);
+      }
+    }
+
+    async function forzarRecargaSupa() {
+      marcarEstadoOnline(navigator.onLine, navigator.onLine ? 'Sincronizando...' : 'Offline');
+      if (!navigator.onLine || !supabaseClient) return;
+
+      let ok = true;
+      try {
+        const [resGanado, resSrv, resNac, resPiq] = await Promise.allSettled([
+          supabaseClient.from('ganado').select('*'),
+          supabaseClient.from('servicios').select('*').order('fecha_servicio', { ascending: false }),
+          supabaseClient.from('nacimientos').select('*'),
+          supabaseClient.from('piquetes').select('*')
+        ]);
+
+        if (resGanado.status === 'fulfilled' && !resGanado.value.error && Array.isArray(resGanado.value.data)) {
+          ganadoMemoria = resGanado.value.data;
+          guardarCache(KEYS_CACHE.ganado, ganadoMemoria);
+        } else {
+          ok = false;
+        }
+
+        if (resSrv.status === 'fulfilled' && !resSrv.value.error && Array.isArray(resSrv.value.data)) {
+          const cachePrevio = leerCache(KEYS_CACHE.servicios);
+          const obsPorId = new Map(cachePrevio.map((x) => [x.id, x.observaciones]));
+          serviciosMemoria = resSrv.value.data.map((row) => ({
+            ...row,
+            observaciones: row.observaciones ?? obsPorId.get(row.id) ?? 'Normal'
+          }));
+          guardarCache(KEYS_CACHE.servicios, serviciosMemoria);
+        }
+
+        if (resNac.status === 'fulfilled' && !resNac.value.error && Array.isArray(resNac.value.data)) {
+          nacimientosMemoria = resNac.value.data;
+          guardarCache(KEYS_CACHE.nacimientos, nacimientosMemoria);
+        }
+
+        if (resPiq.status === 'fulfilled' && !resPiq.value.error && Array.isArray(resPiq.value.data)) {
+          piquetesMemoria = resPiq.value.data;
+          guardarCache(KEYS_CACHE.piquetes, piquetesMemoria);
+        }
+      } catch (e) {
+        console.warn('Error sincronizando:', e);
+        ok = false;
+      }
+
+      filtrarGanado();
+      filtrarToros();
+      poblarSelectToros();
+      renderizarServicios();
+      renderNacimientos();
+      renderPiquetes();
+      marcarEstadoOnline(ok, ok ? 'Online' : 'Error DB');
+    }
+
+    async function cargarDatosSeguro() {
+      ganadoMemoria = leerCache(KEYS_CACHE.ganado);
+      serviciosMemoria = leerCache(KEYS_CACHE.servicios);
+      nacimientosMemoria = leerCache(KEYS_CACHE.nacimientos);
+      piquetesMemoria = leerCache(KEYS_CACHE.piquetes);
+
+      filtrarGanado();
+      filtrarToros();
+      poblarSelectToros();
+      renderizarServicios();
+      renderNacimientos();
+      renderPiquetes();
+
+      marcarEstadoOnline(navigator.onLine, navigator.onLine ? 'Sincronizando...' : 'Offline');
+      if (navigator.onLine && supabaseClient) {
+        await forzarRecargaSupa();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const fechaInput = document.getElementById('srv-fecha');
+      if (fechaInput && !fechaInput.value) fechaInput.value = obtenerFechaHoyArg();
+      actualizarFPP();
+      cargarDatosSeguro();
+    });
   </script>
 </body>
 </html>
