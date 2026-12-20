@@ -157,7 +157,7 @@
               <th class="p-2.5 sm:p-3">HBA</th>
               <th class="p-2.5 sm:p-3 whitespace-nowrap">Padre</th>
               <th class="p-2.5 sm:p-3 whitespace-nowrap">Madre</th>
-              <th class="p-2.5 sm:p-3">Obs</th>
+              <th class="p-2.5 sm:p-3">Tipo</th>
             </tr>
           </thead>
           <tbody id="tabla-body" class="divide-y text-gray-800"></tbody>
@@ -178,7 +178,7 @@
               <th class="p-2.5 sm:p-3 whitespace-nowrap">Nombre / Toro</th>
               <th class="p-2.5 sm:p-3">HBA</th>
               <th class="p-2.5 sm:p-3 whitespace-nowrap">Color</th>
-              <th class="p-2.5 sm:p-3 whitespace-nowrap">Obs</th>
+              <th class="p-2.5 sm:p-3 whitespace-nowrap">Tipo</th>
             </tr>
           </thead>
           <tbody id="tabla-toros-body" class="divide-y text-gray-800"></tbody>
@@ -281,8 +281,19 @@
     </section>
   </main>
 
+  <!-- MODAL FICHA ANIMAL -->
+  <div id="modal-animal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3" onclick="if(event.target === this) cerrarModalAnimal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-4 space-y-3 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="modal-animal-titulo" class="font-bold text-gray-800">Ficha del Animal</h3>
+        <button onclick="cerrarModalAnimal()" class="text-sm font-bold px-2.5 py-1 rounded-lg bg-gray-200 hover:bg-gray-300">✕</button>
+      </div>
+      <div id="modal-animal-contenido" class="space-y-3 text-xs"></div>
+    </div>
+  </div>
+
   <!-- MODAL CALENDARIO -->
-  <div id="modal-calendario" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
+  <div id="modal-calendario" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3" onclick="if(event.target === this) cerrarModalCalendario()">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-4 space-y-3 shadow-xl">
       <div class="flex justify-between items-center border-b pb-2">
         <h3 class="font-bold text-gray-800">📅 Calendario de Servicios y Partos</h3>
@@ -316,12 +327,13 @@
       }
     }
 
-    function normalizarRp(rp) {
-      return String(rp ?? '').replace(/\D/g, '').replace(/^0+/, '');
+    function mostrarRpLimpio(rp) {
+      if (rp === null || rp === undefined) return '';
+      return String(rp).trim().replace(/\.0+$/, '');
     }
 
-    function mostrarRpLimpio(rp) {
-      return String(rp ?? '').trim();
+    function normalizarRp(rp) {
+      return mostrarRpLimpio(rp).replace(/\D/g, '').replace(/^0+/, '');
     }
 
     function calcularFPPStr(fechaStr) {
@@ -368,6 +380,59 @@
       return sexo === 'm' || sexo === 'macho' || sexo === 'toro';
     }
 
+    function abrirFichaAnimal(idOrRp) {
+      const a = ganadoMemoria.find((x) =>
+        String(x.id) === String(idOrRp) || normalizarRp(x.rp) === normalizarRp(idOrRp)
+      );
+      const modal = document.getElementById('modal-animal');
+      const titulo = document.getElementById('modal-animal-titulo');
+      const cont = document.getElementById('modal-animal-contenido');
+      if (!a || !modal || !titulo || !cont) return;
+
+      const srvs = serviciosMemoria.filter((s) => normalizarRp(s.rp) === normalizarRp(a.rp));
+      const nacs = nacimientosMemoria.filter((n) =>
+        normalizarRp(n.vaca_rp) === normalizarRp(a.rp) || normalizarRp(n.rp_cria) === normalizarRp(a.rp)
+      );
+
+      const padreTxt = mostrarRpLimpio(a.rp_padre) || a.nombre_padre || '-';
+      const madreTxt = mostrarRpLimpio(a.rp_madre) || a.nombre_madre || '-';
+
+      titulo.textContent = `RP ${mostrarRpLimpio(a.rp)} · ${a.nombre || 'Sin nombre'}`;
+      cont.innerHTML = `
+        <div class="grid grid-cols-2 gap-2 bg-gray-50 p-3 rounded-xl border">
+          <div><span class="text-gray-500">HBA:</span> <span class="font-semibold">${mostrarRpLimpio(a.hba) || '-'}</span></div>
+          <div><span class="text-gray-500">Sexo:</span> <span class="font-semibold">${a.sexo || '-'}</span></div>
+          <div><span class="text-gray-500">Nacimiento:</span> <span class="font-semibold">${a.fecha_nacimiento || '-'}</span></div>
+          <div><span class="text-gray-500">Color:</span> <span class="font-semibold">${a.color || '-'}</span></div>
+          <div><span class="text-gray-500">Padre:</span> <span class="font-semibold">${padreTxt}</span></div>
+          <div><span class="text-gray-500">Madre:</span> <span class="font-semibold">${madreTxt}</span></div>
+          <div><span class="text-gray-500">Tipo:</span> <span class="font-semibold">${a.es_externo ? 'Externo' : 'PP'}</span></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-bold text-gray-800">Servicios (${srvs.length})</div>
+          ${srvs.length ? srvs.map((s) => `
+            <div class="p-2.5 rounded-lg border bg-white space-y-0.5">
+              <div class="font-semibold">${s.fecha_servicio || '-'} · ${s.tipo_servicio || 'IA'} · Toro: ${s.toro_utilizado || '-'}</div>
+              <div class="text-gray-600">FPP: ${s.fecha_parto_estimada || '-'} · Obs: <span class="font-semibold text-gray-800">${s.observaciones || 'Normal'}</span></div>
+            </div>
+          `).join('') : '<div class="text-gray-500">Sin servicios registrados.</div>'}
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-bold text-gray-800">Nacimientos (${nacs.length})</div>
+          ${nacs.length ? nacs.map((n) => `
+            <div class="p-2.5 rounded-lg border bg-white">
+              Cría RP ${mostrarRpLimpio(n.rp_cria)} · ${n.fecha_nacimiento || '-'} · ${n.sexo || ''} · Peso: ${n.peso_al_nacer || '-'}
+            </div>
+          `).join('') : '<div class="text-gray-500">Sin nacimientos registrados.</div>'}
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function cerrarModalAnimal() {
+      document.getElementById('modal-animal')?.classList.add('hidden');
+    }
+
     function filtrarGanado() {
       const q = (document.getElementById('input-buscar')?.value || '').toLowerCase().trim();
       const tbody = document.getElementById('tabla-body');
@@ -376,7 +441,7 @@
       const hembras = ganadoMemoria.filter((a) => !esMacho(a));
       const filtrados = q
         ? hembras.filter((a) => [
-            a.rp, a.nombre, a.hba, a.rp_padre, a.nombre_padre, a.rp_madre, a.nombre_madre, a.observaciones
+            a.rp, a.nombre, a.hba, a.rp_padre, a.nombre_padre, a.rp_madre, a.nombre_madre
           ].some((v) => String(v ?? '').toLowerCase().includes(q)))
         : hembras;
 
@@ -386,16 +451,17 @@
       }
 
       tbody.innerHTML = filtrados.map((a) => {
-        const padre = a.rp_padre || a.nombre_padre || '-';
-        const madre = a.rp_madre || a.nombre_madre || '-';
+        const padre = mostrarRpLimpio(a.rp_padre) || a.nombre_padre || '-';
+        const madre = mostrarRpLimpio(a.rp_madre) || a.nombre_madre || '-';
+        const tipo = a.es_externo ? 'Externo' : 'PP';
         return `
-          <tr class="hover:bg-gray-50">
+          <tr onclick="abrirFichaAnimal('${a.id ?? a.rp}')" class="hover:bg-green-50/70 cursor-pointer transition-colors">
             <td class="p-2.5 sm:p-3 font-bold">${mostrarRpLimpio(a.rp)}</td>
             <td class="p-2.5 sm:p-3">${a.nombre || '-'}</td>
-            <td class="p-2.5 sm:p-3">${a.hba || '-'}</td>
+            <td class="p-2.5 sm:p-3">${mostrarRpLimpio(a.hba) || '-'}</td>
             <td class="p-2.5 sm:p-3">${padre}</td>
             <td class="p-2.5 sm:p-3">${madre}</td>
-            <td class="p-2.5 sm:p-3">${a.observaciones || 'Normal'}</td>
+            <td class="p-2.5 sm:p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.es_externo ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}">${tipo}</span></td>
           </tr>
         `;
       }).join('');
@@ -408,7 +474,7 @@
 
       const machos = ganadoMemoria.filter((a) => esMacho(a));
       const filtrados = q
-        ? machos.filter((a) => [a.rp, a.nombre, a.hba, a.color, a.observaciones].some((v) => String(v ?? '').toLowerCase().includes(q)))
+        ? machos.filter((a) => [a.rp, a.nombre, a.hba, a.color].some((v) => String(v ?? '').toLowerCase().includes(q)))
         : machos;
 
       if (!filtrados.length) {
@@ -416,15 +482,18 @@
         return;
       }
 
-      tbody.innerHTML = filtrados.map((t) => `
-        <tr class="hover:bg-gray-50">
-          <td class="p-2.5 sm:p-3 font-bold">${mostrarRpLimpio(t.rp)}</td>
-          <td class="p-2.5 sm:p-3">${t.nombre || '-'}</td>
-          <td class="p-2.5 sm:p-3">${t.hba || '-'}</td>
-          <td class="p-2.5 sm:p-3">${t.color || '-'}</td>
-          <td class="p-2.5 sm:p-3">${t.observaciones || 'Normal'}</td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = filtrados.map((t) => {
+        const tipo = t.es_externo ? 'Externo' : 'PP';
+        return `
+          <tr onclick="abrirFichaAnimal('${t.id ?? t.rp}')" class="hover:bg-blue-50/70 cursor-pointer transition-colors">
+            <td class="p-2.5 sm:p-3 font-bold">${mostrarRpLimpio(t.rp)}</td>
+            <td class="p-2.5 sm:p-3">${t.nombre || '-'}</td>
+            <td class="p-2.5 sm:p-3">${mostrarRpLimpio(t.hba) || '-'}</td>
+            <td class="p-2.5 sm:p-3">${t.color || '-'}</td>
+            <td class="p-2.5 sm:p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.es_externo ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${tipo}</span></td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function poblarSelectToros() {
@@ -483,10 +552,10 @@
 
     function seleccionarVacaServicio(id, rp, nombre) {
       document.getElementById('srv-vaca-id').value = id;
-      document.getElementById('srv-vaca-search').value = rp;
+      document.getElementById('srv-vaca-search').value = mostrarRpLimpio(rp);
       const sel = document.getElementById('srv-vaca-sel');
-      sel.setAttribute('data-rp', rp);
-      sel.textContent = `Seleccionada: RP ${rp}${nombre ? ` (${nombre})` : ''}`;
+      sel.setAttribute('data-rp', mostrarRpLimpio(rp));
+      sel.textContent = `Seleccionada: RP ${mostrarRpLimpio(rp)}${nombre ? ` (${nombre})` : ''}`;
       document.getElementById('srv-vaca-results').classList.add('hidden');
     }
 
