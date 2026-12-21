@@ -468,6 +468,61 @@
     </div>
   </div>
 
+    <!-- MODAL EDITAR SERVICIO -->
+  <div id="modal-editar-servicio" class="fixed inset-0 bg-black/60 hidden z-[65] flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto touch-scroll">
+      <button onclick="cerrarModalEditarServicio()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 font-bold text-xl p-1">✕</button>
+      <h2 class="text-base font-bold text-gray-900 border-b pb-2">✏️ Editar Servicio Registrado</h2>
+      
+      <form id="form-editar-servicio" onsubmit="guardarEdicionServicio(event)" class="space-y-3">
+        <input type="hidden" id="edit-srv-id">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">RP Vaca:</label>
+            <input type="text" id="edit-srv-rp" class="w-full p-2 text-xs sm:text-sm font-bold border rounded-lg" required>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Tipo Servicio:</label>
+            <select id="edit-srv-tipo" class="w-full p-2 text-xs sm:text-sm border rounded-lg bg-white font-semibold">
+              <option value="IA">IA (Inseminación)</option>
+              <option value="Natural">Natural</option>
+              <option value="Repaso">Repaso</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Toro / Reproductor:</label>
+          <input type="text" id="edit-srv-toro" class="w-full p-2 text-xs sm:text-sm border rounded-lg" placeholder="Nombre del toro o semen...">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Fecha Servicio:</label>
+            <input type="date" id="edit-srv-fecha" onchange="actualizarFPPEditServicio()" class="w-full p-2 text-xs sm:text-sm border rounded-lg" required>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-500 mb-1">Parto (+283d):</label>
+            <div id="edit-srv-fpp" class="p-2 bg-gray-100 rounded-lg font-bold text-blue-700 text-xs sm:text-sm">-</div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Observaciones:</label>
+          <select id="edit-srv-obs-opcion" onchange="cambiarObservacionEditServicio()" class="w-full p-2 border rounded-lg bg-white text-xs sm:text-sm font-semibold">
+            <option value="Normal">Normal</option>
+            <option value="Celo dudoso">Celo dudoso</option>
+            <option value="Difícil de inseminar">Difícil de inseminar</option>
+            <option value="Otros">Otros</option>
+          </select>
+          <input type="text" id="edit-srv-obs-texto" placeholder="Escribir observación..." class="w-full p-2 border rounded-lg mt-1.5 text-xs hidden">
+        </div>
+
+        <button type="submit" class="w-full bg-green-700 hover:bg-green-800 text-white font-bold p-2.5 rounded-lg text-sm shadow">Guardar Cambios</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL NUEVO NACIMIENTO -->
   <div id="modal-nuevo-nacimiento" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto touch-scroll">
@@ -3229,6 +3284,7 @@
             </div>
             <div class="flex items-center gap-2">
               <span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">FPP: ${s.fecha_parto_estimada || '-'}</span>
+              <button onclick="abrirModalEditarServicio('${s.id}')" class="text-blue-600 hover:text-blue-800 font-bold text-xs p-1" title="Editar servicio">✏️</button>
               <button onclick="eliminarServicio('${s.id}')" class="text-red-500 hover:text-red-700 font-bold text-xs p-1" title="Eliminar servicio">🗑️</button>
             </div>
           </div>
@@ -3337,6 +3393,125 @@
       if (toroActual) renderServiciosToro();
     }
 
+        function cambiarObservacionEditServicio() {
+      const sel = document.getElementById("edit-srv-obs-opcion");
+      const txt = document.getElementById("edit-srv-obs-texto");
+      if (!sel || !txt) return;
+      if (sel.value === "Otros") {
+        txt.classList.remove("hidden");
+        txt.focus();
+      } else {
+        txt.classList.add("hidden");
+        txt.value = "";
+      }
+    }
+
+    function actualizarFPPEditServicio() {
+      const inputFecha = document.getElementById("edit-srv-fecha");
+      const divFPP = document.getElementById("edit-srv-fpp");
+      if (!inputFecha || !divFPP) return;
+      const f = inputFecha.value;
+      if (!f) { divFPP.innerText = "-"; return; }
+      divFPP.innerText = calcularFPPStr(f);
+    }
+
+    function abrirModalEditarServicio(idServicio) {
+      const s = serviciosMemoria.find(item => String(item.id) === String(idServicio));
+      if (!s) return;
+
+      document.getElementById("edit-srv-id").value = s.id;
+      const rpVal = s.rp !== undefined ? s.rp : s.vaca_rp;
+      document.getElementById("edit-srv-rp").value = mostrarRpLimpio(rpVal) || "";
+      document.getElementById("edit-srv-tipo").value = s.tipo_servicio || "IA";
+      document.getElementById("edit-srv-toro").value = s.toro_utilizado || "";
+      document.getElementById("edit-srv-fecha").value = s.fecha_servicio || "";
+      document.getElementById("edit-srv-fpp").innerText = s.fecha_parto_estimada || (s.fecha_servicio ? calcularFPPStr(s.fecha_servicio) : "-");
+
+      const obsVal = String(s.observaciones || "Normal").trim();
+      const selObs = document.getElementById("edit-srv-obs-opcion");
+      const txtObs = document.getElementById("edit-srv-obs-texto");
+      const opcionesFijas = ["Normal", "Celo dudoso", "Difícil de inseminar"];
+      if (opcionesFijas.includes(obsVal)) {
+        selObs.value = obsVal;
+        txtObs.classList.add("hidden");
+        txtObs.value = "";
+      } else if (obsVal.startsWith("Normal - ") || obsVal.startsWith("Celo dudoso - ") || obsVal.startsWith("Difícil de inseminar - ")) {
+        const partes = obsVal.split(" - ");
+        selObs.value = partes[0];
+        txtObs.classList.remove("hidden");
+        txtObs.value = partes.slice(1).join(" - ");
+      } else {
+        selObs.value = "Otros";
+        txtObs.classList.remove("hidden");
+        txtObs.value = obsVal === "Otros" ? "" : obsVal;
+      }
+
+      document.getElementById("modal-editar-servicio").classList.remove("hidden");
+    }
+
+    function cerrarModalEditarServicio() {
+      document.getElementById("modal-editar-servicio").classList.add("hidden");
+    }
+
+    async function guardarEdicionServicio(e) {
+      e.preventDefault();
+      const id = document.getElementById("edit-srv-id").value;
+      const rawRp = document.getElementById("edit-srv-rp").value.trim();
+      const limpioNum = mostrarRpLimpio(rawRp).replace(/\D/g, '');
+      const rpNumerico = limpioNum ? Number(limpioNum) : null;
+
+      if (!rpNumerico) {
+        return alert("⚠️ El RP de la vaca debe contener números válidos.");
+      }
+
+      const fechaServ = document.getElementById("edit-srv-fecha").value;
+      const fpp = calcularFPPStr(fechaServ);
+      const tipoServ = document.getElementById("edit-srv-tipo").value;
+      const toro = document.getElementById("edit-srv-toro").value.trim() || "No especificado";
+
+      const obsOpcion = document.getElementById("edit-srv-obs-opcion")?.value || "Normal";
+      const obsTexto = document.getElementById("edit-srv-obs-texto")?.value.trim() || "";
+      const observacionesFinal = obsOpcion === "Otros"
+        ? (obsTexto || "Otros")
+        : (obsTexto ? `${obsOpcion} - ${obsTexto}` : obsOpcion);
+
+      const datosActualizados = {
+        rp: rpNumerico,
+        fecha_servicio: fechaServ,
+        fecha_parto_estimada: fpp,
+        tipo_servicio: tipoServ,
+        toro_utilizado: toro,
+        observaciones: observacionesFinal
+      };
+
+      const idx = serviciosMemoria.findIndex(s => String(s.id) === String(id));
+      if (idx !== -1) {
+        serviciosMemoria[idx] = { ...serviciosMemoria[idx], ...datosActualizados };
+        localStorage.setItem("servicios_santa_candida", JSON.stringify(serviciosMemoria));
+      }
+
+      if (navigator.onLine && typeof supabaseClient !== 'undefined') {
+        try {
+          const { error } = await supabaseClient.from('servicios').update(datosActualizados).eq('id', id);
+          if (error && String(error.message || '').toLowerCase().includes('observaciones')) {
+            const { observaciones, ...sinObs } = datosActualizados;
+            await supabaseClient.from('servicios').update(sinObs).eq('id', id);
+          }
+        } catch (err) {
+          console.warn("Servicio actualizado localmente:", err);
+        }
+      }
+
+      cerrarModalEditarServicio();
+      filtrarServiciosLista();
+      if (toroActual) renderServiciosToro();
+      if (fechaDetalleActualStr) abrirDetalleDia(fechaDetalleActualStr);
+      if (!document.getElementById("modal-calendario").classList.contains("hidden")) {
+        renderizarCalendarioGrande();
+      }
+      alert("✅ ¡Servicio actualizado con éxito!");
+    }
+
     async function eliminarServicio(idServicio) {
       if (!confirm("¿Estás seguro de que deseas eliminar este servicio?")) return;
 
@@ -3442,9 +3617,14 @@
               <p class="text-xs text-blue-700 font-bold mt-1">FPP: ${s.fecha_parto_estimada || '-'} <span class="text-gray-400 font-normal text-[10px] ml-1">(Servicio: ${s.fecha_servicio || '-'})</span></p>
               <p class="text-[11px] text-gray-500 mt-0.5">Obs: <span class="font-semibold text-gray-700">${s.observaciones || 'Normal'}</span></p>
             </div>
-            <button onclick="eliminarServicio('${s.id}')" class="text-red-500 hover:text-red-700 p-1 font-bold text-sm" title="Eliminar servicio">
-              🗑️
-            </button>
+            <div class="flex flex-col sm:flex-row items-center gap-1 shrink-0">
+              <button onclick="abrirModalEditarServicio('${s.id}')" class="text-blue-600 hover:text-blue-800 hover:bg-blue-50 p-1.5 rounded-lg font-bold text-sm transition-colors" title="Editar servicio">
+                ✏️
+              </button>
+              <button onclick="eliminarServicio('${s.id}')" class="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg font-bold text-sm transition-colors" title="Eliminar servicio">
+                🗑️
+              </button>
+            </div>
           </div>
         `;
       }).join("");
@@ -3544,11 +3724,14 @@
             <div class="bg-green-50/70 border border-green-200 p-3 rounded-xl space-y-2 shadow-sm">
               <div class="flex justify-between items-center">
                 <span class="font-extrabold text-green-900 text-xs sm:text-sm">Vaca RP: ${rpVaca}</span>
-                <select onchange="cambiarTipoServicioRapido('${s.id}', this.value)" class="bg-green-700 text-white text-[10px] font-bold px-2 py-1 rounded-lg border-0 outline-none cursor-pointer">
-                  <option value="IA" ${tipoServ === 'IA' ? 'selected' : ''}>IA</option>
-                  <option value="Natural" ${tipoServ === 'Natural' ? 'selected' : ''}>Natural</option>
-                  <option value="Repaso" ${tipoServ === 'Repaso' ? 'selected' : ''}>Repaso</option>
-                </select>
+                <div class="flex items-center gap-1.5">
+                  <select onchange="cambiarTipoServicioRapido('${s.id}', this.value)" class="bg-green-700 text-white text-[10px] font-bold px-2 py-1 rounded-lg border-0 outline-none cursor-pointer">
+                    <option value="IA" ${tipoServ === 'IA' ? 'selected' : ''}>IA</option>
+                    <option value="Natural" ${tipoServ === 'Natural' ? 'selected' : ''}>Natural</option>
+                    <option value="Repaso" ${tipoServ === 'Repaso' ? 'selected' : ''}>Repaso</option>
+                  </select>
+                  <button onclick="abrirModalEditarServicio('${s.id}')" class="text-blue-600 hover:bg-blue-100 p-1 rounded-lg text-xs font-bold" title="Editar servicio">✏️</button>
+                </div>
               </div>
               <p class="text-xs text-gray-700"><span class="font-semibold text-gray-900">Toro / Semen:</span> ${toroUso}</p>
               <p class="text-xs text-gray-700"><span class="font-semibold text-gray-900">Obs:</span> ${s.observaciones || 'Normal'}</p>
