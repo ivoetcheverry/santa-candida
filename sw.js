@@ -1,4 +1,4 @@
-const APP_VERSION = "2026-12-08-v3";
+const APP_VERSION = "2026-12-24-v4";
 const CACHE_NAME = `santa-candida-offline-${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -15,9 +15,9 @@ const CDN_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // Cachea cada archivo base de forma segura para que uno que falle no rompa todo
       await Promise.allSettled(
         CORE_ASSETS.map(async (url) => {
           const res = await fetch(url, { cache: "reload" });
@@ -71,37 +71,37 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navegación / HTML: prioriza caché si existe, y siempre tiene fallback a index.html
+  // No cachear nunca sw.js para que el celular detecte nuevas versiones al instante
+  if (req.url.includes("sw.js")) {
+    event.respondWith(fetch(req, { cache: "no-store" }));
+    return;
+  }
+
+  // Navegación / HTML: Network First con fallback a caché si no hay señal
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
+        try {
+          const netRes = await fetch(req, { cache: "no-cache" });
+          if (netRes && netRes.ok) {
+            await cache.put("./index.html", netRes.clone());
+            await cache.put("./", netRes.clone());
+            return netRes;
+          }
+        } catch (_) {}
+
         const cached =
           (await cache.match(req, { ignoreSearch: true })) ||
           (await cache.match("./index.html")) ||
           (await cache.match("./"));
 
-        const networkUpdate = fetch(req)
-          .then(async (netRes) => {
-            if (netRes && netRes.ok) {
-              await cache.put("./index.html", netRes.clone());
-              await cache.put("./", netRes.clone());
-            }
-            return netRes;
-          })
-          .catch(() => null);
-
-        if (cached) {
-          event.waitUntil(networkUpdate);
-          return cached;
-        }
-
-        const netRes = await networkUpdate;
         return (
-          netRes ||
-          (await cache.match("./index.html")) ||
-          (await cache.match("./")) ||
-          new Response("Sin conexión", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } })
+          cached ||
+          new Response("Sin conexión", {
+            status: 503,
+            headers: { "Content-Type": "text/plain; charset=utf-8" }
+          })
         );
       })()
     );

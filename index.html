@@ -72,9 +72,15 @@
           .then((reg) => {
             console.log("SW listo para modo offline:", reg.scope);
 
+            // Forzar chequeo apenas abre, al volver al foco y cada 15 minutos
+            if (navigator.onLine) reg.update().catch(() => {});
+            setInterval(() => {
+              if (navigator.onLine) reg.update().catch(() => {});
+            }, 15 * 60 * 1000);
+
             if (reg.waiting) {
               nuevoWorkerEsperando = reg.waiting;
-              mostrarBannerActualizacion();
+              reg.waiting.postMessage({ type: "SKIP_WAITING" });
             }
 
             reg.addEventListener("updatefound", () => {
@@ -84,7 +90,7 @@
               installing.addEventListener("statechange", () => {
                 if (installing.state === "installed" && navigator.serviceWorker.controller) {
                   nuevoWorkerEsperando = installing;
-                  mostrarBannerActualizacion();
+                  installing.postMessage({ type: "SKIP_WAITING" });
                 }
               });
             });
