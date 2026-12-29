@@ -2105,7 +2105,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
         const alertaRojaHTML = sinServicio 
           ? `<div class="bg-red-50 text-red-700 border border-red-200 text-[10px] px-2 py-1 rounded font-bold mt-1 inline-flex items-center gap-1 shadow-sm">⚠️ Sin Servicio Previo</div>` 
           : '';
-        const idEscapado = String(n.id || '').replace(/'/g, \"\\'\");
+        const idEscapado = String(n.id || '').replace(/'/g, "\\'");
 
         return `
           <tr class="hover:bg-green-50 transition-colors">
