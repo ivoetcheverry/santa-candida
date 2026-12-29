@@ -226,7 +226,7 @@
               <div id="srv-fpp" class="p-2.5 bg-gray-100 rounded-lg font-bold text-blue-700 text-xs sm:text-sm">-</div>
             </div>
           </div>
-                    <div>
+          <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1">Observaciones:</label>
             <select id="srv-observaciones-opcion" onchange="cambiarObservacionServicio()" class="w-full p-2.5 border rounded-lg bg-white text-xs sm:text-sm font-semibold">
               <option value="Normal" selected>Normal</option>
@@ -474,7 +474,7 @@
     </div>
   </div>
 
-    <!-- MODAL EDITAR SERVICIO -->
+  <!-- MODAL EDITAR SERVICIO -->
   <div id="modal-editar-servicio" class="fixed inset-0 bg-black/60 hidden z-[65] flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto touch-scroll">
       <button onclick="cerrarModalEditarServicio()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 font-bold text-xl p-1">✕</button>
@@ -518,7 +518,7 @@
           <select id="edit-srv-obs-opcion" onchange="cambiarObservacionEditServicio()" class="w-full p-2 border rounded-lg bg-white text-xs sm:text-sm font-semibold">
             <option value="Normal">Normal</option>
             <option value="Celo dudoso">Celo dudoso</option>
-            <option value="Difícil de inseminar">Difícil de inseminar</option>
+<option value="Difícil de inseminar">Difícil de inseminar</option>
             <option value="Otros">Otros</option>
           </select>
           <input type="text" id="edit-srv-obs-texto" placeholder="Escribir observación..." class="w-full p-2 border rounded-lg mt-1.5 text-xs hidden">
@@ -979,6 +979,8 @@
     }
 
     const TOROS_CATALOGO_INICIAL = [
+      {"id": "toro-759", "nombre": "HERJA LUCIDO 358 NAPOLITANO", "hba": "Pendiente", "rp": "759", "fecha_nacimiento": "2025-07-07", "peso_nacer": 30, "peso_205d": 335, "padre": "INDIO NUEVO 449 NAPOLITANO 186", "rp_padre": "449", "madre": "MARIA 413 DENSITY LUCIDO", "rp_madre": "413", "pedigree": "Napolitano x Lucido x Density", "criador": "SANTA CANDIDA S.R.L", "propietario": "SANTA CANDIDA S.R.L.", "sexo": "M", "tipo": "Toro PP - Puro de Pedigree", "es_propio": true, "tiene_deps": true, "deps": {"gest": "-0.5", "nacer": "-", "dest": "+7.4", "leche": "-", "final": "-", "ce": "+0.4", "altura": "-", "egd": "-", "egc": "-", "aob": "-", "gi": "-", "cm": "-"}, "precs": {"gest": "0.17", "nacer": "-", "dest": "0.22", "leche": "-", "final": "-", "ce": "0.15", "altura": "-", "egd": "-", "egc": "-", "aob": "-", "gi": "-", "cm": "-"}, "percs": {"gest": "-", "nacer": "-", "dest": "35%", "leche": "-", "final": "-", "ce": "60%", "altura": "-", "egd": "-", "egc": "-", "aob": "-", "gi": "-", "cm": "-"}},
+      {"id": "toro-tapayu-6115-zeus", "nombre": "Tapayu 6115 - Zeus", "apodo": "ZEUS", "hba": "Pendiente", "rp": "6115", "sexo": "M", "tipo": "Toro Reproductor", "es_propio": false},
       {
         id: "toro-771",
         nombre: "HERJA GENTIL 314 MATEO",
@@ -1035,8 +1037,8 @@
         peso_ano: 610, 
         peso_maduro: 1045, 
         frame: 4, 
-        circunferencia_escrotal: 44.0, 
-        padre: "LUQUENSE 1911 ENTRADOR -T/E", 
+        circunferencia_escrotal: 44.0,
+padre: "LUQUENSE 1911 ENTRADOR -T/E", 
         rp_padre: "1911", 
         madre: "LUQUENSE 1590 IMPACTO 950-T/E x LUQUENSE 950 PUCARA 518-T/E", 
         rp_madre: "1590", 
@@ -1946,7 +1948,7 @@
                 </tbody>
               </table>
             </div>
-          </div>
+</div>
         `;
       }).join("");
 
@@ -2878,6 +2880,8 @@
           });
         }
       }
+}
+      }
 
       try {
         localStorage.setItem(`galeria_toro_items_${rp}`, JSON.stringify(localGaleria));
@@ -3264,15 +3268,38 @@
       if (!toroActual) return;
       const container = document.getElementById("toro-servicios-lista");
       if (!container) return;
-      
+
       const nombreToro = (toroActual.nombre || "").toLowerCase().trim();
+      const apodoToro = (toroActual.apodo || "").toLowerCase().trim();
       const rpToro = normalizarRp(toroActual.rp);
+      const hbaToro = normalizarRp(toroActual.hba);
 
       const serviciosToro = serviciosMemoria.filter(s => {
-        const tS = String(s.toro_utilizado || "").toLowerCase().trim();
-        if (!tS) return false;
-        return (nombreToro && (nombreToro.includes(tS) || tS.includes(nombreToro))) || 
-               (rpToro && (rpToro.includes(normalizarRp(tS)) || normalizarRp(tS).includes(rpToro)));
+        const rawToro = String(s.toro_utilizado || "").toLowerCase().trim();
+        if (!rawToro || rawToro === "no especificado") return false;
+
+        // Coincidencia exacta por RP o HBA si el campo es un código/número
+        const rawNorm = normalizarRp(rawToro);
+        if (rpToro && rawNorm === rpToro) return true;
+        if (hbaToro && hbaToro !== "pendiente" && rawNorm === hbaToro) return true;
+
+        // Extraer tokens de palabra para evitar que "tano" haga match dentro de "napolitano"
+        const tokensToro = rawToro.match(/[a-z0-9]+/g) || [];
+        const matchNombre = nombreToro && (
+          rawToro === nombreToro ||
+          tokensToro.some(tok => tok.length >= 3 && nombreToro.split(/[^a-z0-9]+/).includes(tok))
+        );
+        const matchApodo = apodoToro && apodoToro.length >= 3 && tokensToro.includes(apodoToro);
+
+        // Evitar falso positivo: si el servicio dice "napolitano" y el toro actual es "tano" (RP 595), no mezclar
+        if (rpToro === "595" && rawToro.includes("napolitano") && !rawToro.includes("tano") && !rawToro.includes("595")) {
+          return false;
+        }
+        if (rpToro === "449" && rawToro.includes("tano") && !rawToro.includes("napolitano") && !rawToro.includes("449")) {
+          return false;
+        }
+
+        return Boolean(matchNombre || matchApodo);
       });
 
       if (serviciosToro.length === 0) {
