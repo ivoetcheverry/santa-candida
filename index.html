@@ -739,6 +739,16 @@
         </div>
       </div>
 
+      <div id="ficha-servicios-parto" class="space-y-2 pt-2 border-t">
+        <div class="flex justify-between items-center gap-2">
+          <h3 class="text-xs sm:text-sm font-bold text-gray-800">🧬 Servicios hasta Parir</h3>
+          <span id="ficha-servicios-resumen" class="text-[11px] bg-blue-100 text-blue-900 px-2.5 py-0.5 rounded-full font-extrabold">0 servicios</span>
+        </div>
+        <div id="ficha-servicios-lista" class="space-y-1.5 bg-gray-50 p-2.5 rounded-xl text-xs text-gray-600">
+          <p>Sin servicios registrados.</p>
+        </div>
+      </div>
+
       <div class="space-y-2 pt-2 border-t">
         <div class="flex justify-between items-center">
           <h3 class="text-xs sm:text-sm font-bold text-gray-800">📸 Carpeta Fotos y Videos (Offline)</h3>
@@ -1049,7 +1059,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
         madre: "LUQUENSE 1590 IMPACTO 950-T/E x LUQUENSE 950 PUCARA 518-T/E", 
         rp_madre: "1590", 
         pedigree: "ENTRADOR X IMPACTO X PUCARA", 
-        criador: "Ganaderal del Villaguay S. A.", 
+        criador: "Ganadera del Villaguay S. A.", 
         propietario: "Cabaña Tres Colonias / Cabaña Santa Juana / Nestor Geronimo Miño / Jorge Mariano Neifert", 
         sexo: "M", 
         tipo: "Toro Reproductor", 
@@ -2095,7 +2105,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
         const alertaRojaHTML = sinServicio 
           ? `<div class="bg-red-50 text-red-700 border border-red-200 text-[10px] px-2 py-1 rounded font-bold mt-1 inline-flex items-center gap-1 shadow-sm">⚠️ Sin Servicio Previo</div>` 
           : '';
-        const idEscapado = String(n.id || '').replace(/'/g, "\\'");
+        const idEscapado = String(n.id || '').replace(/'/g, \"\\'\");
 
         return `
           <tr class="hover:bg-green-50 transition-colors">
@@ -3170,9 +3180,106 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
         placeholder.classList.remove("hidden");
       }
 
+      renderServiciosVacaHastaPartir();
       renderGaleriaFotosSupabase();
       renderCrias();
       document.getElementById("modal-animal").classList.remove("hidden");
+    }
+
+
+    function renderServiciosVacaHastaPartir() {
+      if (!animalActual) return;
+      const resumenEl = document.getElementById("ficha-servicios-resumen");
+      const listaEl = document.getElementById("ficha-servicios-lista");
+      if (!resumenEl || !listaEl) return;
+
+      const rpVaca = normalizarRp(animalActual.rp);
+      const idVaca = String(animalActual.id || "").toLowerCase();
+
+      const serviciosVaca = (serviciosMemoria || [])
+        .filter(s => {
+          const rpSrv = normalizarRp(s.rp !== undefined ? s.rp : s.vaca_rp);
+          const idSrv = String(s.animal_id || "").toLowerCase();
+          return (rpVaca && rpSrv === rpVaca) || (idVaca && idSrv === idVaca);
+        })
+        .sort((a, b) => String(a.fecha_servicio || "").localeCompare(String(b.fecha_servicio || "")));
+
+      const nacimientosMadre = (nacimientosMemoria || [])
+        .filter(n => normalizarRp(n.vaca_rp) === rpVaca && n.fecha_nacimiento)
+        .sort((a, b) => String(a.fecha_nacimiento).localeCompare(String(b.fecha_nacimiento)));
+
+      if (serviciosVaca.length === 0) {
+        resumenEl.innerText = "0 servicios";
+        listaEl.innerHTML = `<p class="text-gray-500">No hay servicios registrados para este vientre.</p>`;
+        return;
+      }
+
+      // Agrupar servicios por ciclo reproductivo hasta cada parto registrado
+      const ciclos = [];
+      const usados = new Set();
+
+      nacimientosMadre.forEach((nac, idx) => {
+        const fechaParto = String(nac.fecha_nacimiento);
+        const fechaPrevParto = idx > 0 ? String(nacimientosMadre[idx - 1].fecha_nacimiento) : "";
+        const servCiclo = serviciosVaca.filter((s, i) => {
+          if (usados.has(i)) return false;
+          const fs = String(s.fecha_servicio || "");
+          if (!fs || fs > fechaParto) return false;
+          if (fechaPrevParto && fs <= fechaPrevParto) return false;
+          usados.add(i);
+          return true;
+        });
+        if (servCiclo.length > 0) {
+          ciclos.push({
+            parido: true,
+            fechaParto,
+            rpCria: mostrarRpLimpio(nac.rp_cria),
+            servicios: servCiclo
+          });
+        }
+      });
+
+      const serviciosRestantes = serviciosVaca.filter((_, i) => !usados.has(i));
+      if (serviciosRestantes.length > 0) {
+        ciclos.push({
+          parido: false,
+          fechaParto: null,
+          rpCria: null,
+          servicios: serviciosRestantes
+        });
+      }
+
+      const ultimoCiclo = ciclos[ciclos.length - 1];
+      if (ultimoCiclo && ultimoCiclo.parido) {
+        resumenEl.innerText = `${ultimoCiclo.servicios.length} serv. hasta parto (${ultimoCiclo.fechaParto})`;
+      } else if (ultimoCiclo) {
+        resumenEl.innerText = `${ultimoCiclo.servicios.length} serv. en curso (sin parir)`;
+      } else {
+        resumenEl.innerText = `${serviciosVaca.length} servicios`;
+      }
+
+      listaEl.innerHTML = ciclos.map(c => {
+        const badgeEstado = c.parido
+          ? `<span class="bg-green-100 text-green-800 px-2 py-0.5 rounded-full font-bold text-[10px]">Parida ${c.fechaParto}${c.rpCria ? ` · Cría RP ${c.rpCria}` : ""}</span>`
+          : `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold text-[10px]">En curso / Sin parir</span>`;
+
+        const detalleServ = c.servicios.map((s, idx) => `
+          <div class="flex justify-between items-center text-[11px] bg-gray-50 px-2 py-1 rounded border border-gray-100">
+            <span class="font-semibold text-gray-800">#${idx + 1} · ${s.fecha_servicio || "-"} (${s.tipo_servicio || "IA"})</span>
+            <span class="text-gray-600 truncate max-w-[140px]">${s.toro_utilizado || "-"}</span>
+          </div>
+        `).join("");
+
+        return `
+          <div class="bg-white p-2 rounded-lg border border-gray-200 space-y-1.5 shadow-sm">
+            <div class="flex justify-between items-center gap-2">
+              <span class="font-extrabold text-gray-900">${c.servicios.length} ${c.servicios.length === 1 ? "servicio" : "servicios"} hasta parir</span>
+              ${badgeEstado}
+            </div>
+            <div class="space-y-1">${detalleServ}</div>
+          </div>
+        `;
+      }).join("");
     }
 
     function cerrarFichaAnimal() {
@@ -3593,7 +3700,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
       }
 
       res.innerHTML = matches.map(a => `
-        <div onclick="seleccionarVaca('${a.id || a.rp}', '${mostrarRpLimpio(a.rp)}', '${(a.nombre || '').replace(/'/g, "\'")}')" class="p-2 hover:bg-gray-100 cursor-pointer text-xs font-semibold flex justify-between">
+        <div onclick="seleccionarVaca('${a.id || a.rp}', '${mostrarRpLimpio(a.rp)}', '${(a.nombre || '').replace(/'/g, "\\'")}')" class="p-2 hover:bg-gray-100 cursor-pointer text-xs font-semibold flex justify-between">
           <span>RP: ${mostrarRpLimpio(a.rp)}</span>
           <span class="text-gray-500">${a.nombre || ''}</span>
         </div>
