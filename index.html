@@ -2105,7 +2105,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
         const alertaRojaHTML = sinServicio 
           ? `<div class="bg-red-50 text-red-700 border border-red-200 text-[10px] px-2 py-1 rounded font-bold mt-1 inline-flex items-center gap-1 shadow-sm">⚠️ Sin Servicio Previo</div>` 
           : '';
-        const idEscapado = String(n.id || '').replace(/'/g, "\\'");
+        const idEscapado = String(n.id || '').replace(/'/g, "\'");
 
         return `
           <tr class="hover:bg-green-50 transition-colors">
@@ -3379,45 +3379,95 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
       const container = document.getElementById("toro-servicios-lista");
       if (!container) return;
 
-      const nombreToro = (toroActual.nombre || "").toLowerCase().trim();
-      const apodoToro = (toroActual.apodo || "").toLowerCase().trim();
+      const nombreToro = String(toroActual.nombre || "").toLowerCase().trim();
+      const apodoToro = String(toroActual.apodo || "").toLowerCase().trim();
       const rpToro = normalizarRp(toroActual.rp);
       const hbaToro = normalizarRp(toroActual.hba);
+      const idToro = String(toroActual.id || "").toLowerCase().trim();
 
-      const serviciosToro = serviciosMemoria.filter(s => {
+      const todosLosToros = ganadoMemoria.filter(a => esToroReproductor(a));
+
+      const serviciosToro = (serviciosMemoria || []).filter(s => {
         const rawToro = String(s.toro_utilizado || "").toLowerCase().trim();
         if (!rawToro || rawToro === "no especificado") return false;
 
-        // Coincidencia exacta por RP o HBA si el campo es un código/número
+        const srvToroId = String(s.toro_id || s.reproductor_id || "").toLowerCase().trim();
+        if (srvToroId) {
+          return srvToroId === idToro || normalizarRp(srvToroId) === rpToro;
+        }
+
         const rawNorm = normalizarRp(rawToro);
         if (rpToro && rawNorm === rpToro) return true;
         if (hbaToro && hbaToro !== "pendiente" && rawNorm === hbaToro) return true;
 
-        // Extraer tokens de palabra para evitar que "tano" haga match dentro de "napolitano"
-        const tokensToro = rawToro.match(/[a-z0-9]+/g) || [];
-        const matchNombre = nombreToro && (
-          rawToro === nombreToro ||
-          tokensToro.some(tok => tok.length >= 3 && nombreToro.split(/[^a-z0-9]+/).includes(tok))
-        );
-        const matchApodo = apodoToro && apodoToro.length >= 3 && tokensToro.includes(apodoToro);
+        const tokensRaw = rawToro.match(/[a-z0-9]+/g) || [];
+        const rpsEnTexto = tokensRaw.filter(t => /^\d+$/.test(t)).map(normalizarRp);
 
-        // Evitar falso positivo: si el servicio dice "napolitano" y el toro actual es "tano" (RP 595), no mezclar
-        if (rpToro === "595" && rawToro.includes("napolitano") && !rawToro.includes("tano") && !rawToro.includes("595")) {
-          return false;
-        }
-        if (rpToro === "449" && rawToro.includes("tano") && !rawToro.includes("napolitano") && !rawToro.includes("449")) {
-          return false;
+        if (rpsEnTexto.length > 0) {
+          if (rpToro && rpsEnTexto.includes(rpToro)) return true;
+          const mencionaOtroToro = rpsEnTexto.some(r =>
+            r !== rpToro && todosLosToros.some(t => normalizarRp(t.rp) === r)
+          );
+          if (mencionaOtroToro) return false;
         }
 
-        return Boolean(matchNombre || matchApodo);
+        if (apodoToro && apodoToro.length >= 3 && tokensRaw.includes(apodoToro)) {
+          return true;
+        }
+
+        const genericos = new Set(["herja", "toro", "pp", "puro", "pedigree", "rp", "hba", "de", "la", "el", "los", "las", "san", "santa", "candida", "srl"]);
+        const tokensNombre = nombreToro.match(/[a-z0-9]+/g) || [];
+        const clave = tokensNombre.filter(p => p.length >= 4 && !genericos.has(p) && !/^\d+$/.test(p));
+        return clave.length > 0 && clave.every(p => tokensRaw.includes(p));
       });
 
+      const totalServ = serviciosToro.length;
+      const rpsMadres = new Set(
+        serviciosToro.map(s => normalizarRp(s.rp !== undefined ? s.rp : s.vaca_rp)).filter(Boolean)
+      );
+      const nacimientosToro = (nacimientosMemoria || []).filter(n => {
+        const rpMadre = normalizarRp(n.vaca_rp);
+        if (!rpMadre || !rpsMadres.has(rpMadre)) return false;
+        const padreNac = String(n.toro_nombre || "").toLowerCase();
+        const hbaNac = normalizarRp(n.toro_hba);
+        return (hbaToro && hbaToro !== "pendiente" && hbaNac === hbaToro) ||
+               (apodoToro && padreNac.includes(apodoToro)) ||
+               (rpToro && padreNac.includes(rpToro));
+      });
+
+      const pct = totalServ > 0 ? Math.min(100, Math.round((nacimientosToro.length / totalServ) * 100)) : 0;
+      const r = 18;
+      const circ = 2 * Math.PI * r;
+      const dashOffset = circ * (1 - pct / 100);
+
+      const anilloHtml = `
+        <div class="bg-white p-2.5 rounded-xl border border-blue-100 flex items-center justify-between gap-3 mb-2 shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <div class="relative w-12 h-12 flex items-center justify-center shrink-0">
+              <svg class="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="${r}" fill="none" stroke="#dbeafe" stroke-width="4.5"></circle>
+                <circle cx="22" cy="22" r="${r}" fill="none" stroke="#1d4ed8" stroke-width="4.5"
+                  stroke-dasharray="${circ.toFixed(2)}"
+                  stroke-dashoffset="${dashOffset.toFixed(2)}"
+                  stroke-linecap="round"></circle>
+              </svg>
+              <span class="absolute text-[10px] font-extrabold text-blue-900">${pct}%</span>
+            </div>
+            <div>
+              <p class="text-[11px] font-extrabold text-blue-950">% Preñez / Efectividad</p>
+              <p class="text-[10px] text-gray-500">${nacimientosToro.length} crías / ${totalServ} servicios</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold bg-blue-50 text-blue-800 px-2 py-1 rounded-lg">RP ${mostrarRpLimpio(toroActual.rp) || "-"}</span>
+        </div>
+      `;
+
       if (serviciosToro.length === 0) {
-        container.innerHTML = `<p class="text-gray-500">No hay servicios registrados.</p>`;
+        container.innerHTML = anilloHtml + `<p class="text-gray-500">No hay servicios registrados.</p>`;
         return;
       }
 
-      container.innerHTML = serviciosToro.map(s => {
+      container.innerHTML = anilloHtml + serviciosToro.map(s => {
         const rpVaca = mostrarRpLimpio(s.rp !== undefined ? s.rp : s.vaca_rp);
         return `
           <div class="bg-white p-2 rounded border flex justify-between items-center shadow-sm">
