@@ -3675,7 +3675,8 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
           if (otro === s || (s.id && otro.id && String(otro.id) === String(s.id))) return false;
           if (normalizarRp(otro.rp !== undefined ? otro.rp : otro.vaca_rp) !== normalizarRp(rpVaca)) return false;
           const dOtro = parsearFechaDias(otro.fecha_servicio);
-          return dOtro !== null && diasServ !== null && dOtro > diasServ;
+          if (dOtro === null || diasServ === null || dOtro <= diasServ) return false;
+          return !perteneceServicioAToro(otro, toroActual, todosTorosBadge);
         });
         const repitioMismoToro = false;
 
