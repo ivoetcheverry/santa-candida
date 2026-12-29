@@ -2187,7 +2187,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
         const alertaRojaHTML = sinServicio 
           ? `<div class="bg-red-50 text-red-700 border border-red-200 text-[10px] px-2 py-1 rounded font-bold mt-1 inline-flex items-center gap-1 shadow-sm">⚠️ Sin Servicio Previo</div>` 
           : '';
-        const idEscapado = String(n.id || '').replace(/'/g, "\'");
+        const idEscapado = String(n.id || '').replace(/'/g, "&#39;");
 
         return `
           <tr class="hover:bg-green-50 transition-colors">
@@ -2702,9 +2702,13 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
         placeholder.classList.remove("hidden");
       }
 
-      renderGaleriaToroSupabase();
-      renderServiciosToro();
       document.getElementById("modal-toro").classList.remove("hidden");
+      try {
+        renderGaleriaToroSupabase();
+      } catch (e) { console.warn("Error galería toro:", e); }
+      try {
+        renderServiciosToro();
+      } catch (e) { console.warn("Error servicios toro:", e); }
     }
 
     function cerrarFichaToro() {
@@ -3568,8 +3572,8 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
           if (normalizarRp(n.vaca_rp) !== rpVaca) return false;
           const diasNac = parsearFechaDias(n.fecha_nacimiento);
           if (diasNac === null) return false;
-          const diff = diasNac - diasServ;
-          const coincideServicio = n.fecha_servicio && n.fecha_servicio === s.fecha_servicio;
+          const diff = diasNac - diasUltimo;
+          const coincideServicio = n.fecha_servicio && n.fecha_servicio === ultimoServ.fecha_servicio;
           const enVentanaGestacion = diff >= 250 && diff <= 310;
           if (!coincideServicio && !enVentanaGestacion) return false;
           const padreNac = String(n.toro_nombre || "").toLowerCase();
