@@ -996,7 +996,70 @@
 
     const TOROS_CATALOGO_INICIAL = [
       {"id": "toro-759", "nombre": "HERJA LUCIDO 358 NAPOLITANO", "hba": "Pendiente", "rp": "759", "fecha_nacimiento": "2025-07-07", "peso_nacer": 30, "peso_205d": 335, "padre": "INDIO NUEVO 449 NAPOLITANO 186", "rp_padre": "449", "madre": "MARIA 413 DENSITY LUCIDO", "rp_madre": "413", "pedigree": "Napolitano x Lucido x Density", "criador": "SANTA CANDIDA S.R.L", "propietario": "SANTA CANDIDA S.R.L.", "sexo": "M", "tipo": "Toro PP - Puro de Pedigree", "es_propio": true, "tiene_deps": true, "deps": {"gest": "-0.5", "nacer": "-", "dest": "+7.4", "leche": "-", "final": "-", "ce": "+0.4", "altura": "-", "egd": "-", "egc": "-", "aob": "-", "gi": "-", "cm": "-"}, "precs": {"gest": "0.17", "nacer": "-", "dest": "0.22", "leche": "-", "final": "-", "ce": "0.15", "altura": "-", "egd": "-", "egc": "-", "aob": "-", "gi": "-", "cm": "-"}, "percs": {"gest": "-", "nacer": "-", "dest": "35%", "leche": "-", "final": "-", "ce": "60%", "altura": "-", "egd": "-", "egc": "-", "aob": "-", "gi": "-", "cm": "-"}},
-      {"id": "toro-tapayu-6115-zeus", "nombre": "Tapayu 6115 - Zeus", "apodo": "ZEUS", "hba": "Pendiente", "rp": "6115", "sexo": "M", "tipo": "Toro Reproductor", "es_propio": false},
+      {
+        "id": "toro-tapayu-6115-zeus",
+        "nombre": "Tapayu 6115 Paxton 3 T/E (Zeus)",
+        "apodo": "ZEUS",
+        "hba": "840759",
+        "rp": "6115",
+        "fecha_nacimiento": "2016-10-02",
+        "peso_maduro": 930,
+        "circunferencia_escrotal": 42.0,
+        "altura_grupa_m": 1.37,
+        "padre": "OCC Paxton 730P",
+        "rp_padre": "730P",
+        "madre": "Tapayu 2952 Lider",
+        "rp_madre": "2952",
+        "pedigree": "OCC Paxton 730P (OCC Focus 813F x OCC Blackbird 736K) x Tapayu 2952 Lider (OCC Headliner 661H x Tapayu 1980 EXT P.Play)",
+        "criador": "Cabaña Chañar Chico",
+        "propietario": "Cabaña Chañar Chico",
+        "sexo": "M",
+        "tipo": "Toro Reproductor",
+        "es_propio": false,
+        "tiene_deps": true,
+        "deps": {
+          "gest": "-1.2",
+          "nacer": "-0.5",
+          "dest": "-3.7",
+          "leche": "+0.9",
+          "final": "+7.0",
+          "ce": "+0.8",
+          "altura": "+0.5",
+          "egd": "+0.10",
+          "egc": "+0.38",
+          "aob": "+3.3",
+          "gi": "-0.04",
+          "cm": "+0.4"
+        },
+        "precs": {
+          "gest": "0.45",
+          "nacer": "0.83",
+          "dest": "0.82",
+          "leche": "0.61",
+          "final": "0.76",
+          "ce": "0.78",
+          "altura": "0.39",
+          "egd": "0.28",
+          "egc": "0.30",
+          "aob": "0.28",
+          "gi": "0.28",
+          "cm": "0.28"
+        },
+        "percs": {
+          "gest": "30%",
+          "nacer": "40%",
+          "dest": "100%",
+          "leche": "50%",
+          "final": "90%",
+          "ce": "80%",
+          "altura": "90%",
+          "egd": "65%",
+          "egc": "60%",
+          "aob": "15%",
+          "gi": "70%",
+          "cm": "20%"
+        }
+      },
       {
         id: "toro-771",
         nombre: "HERJA GENTIL 314 MATEO",
@@ -3374,68 +3437,157 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
       }).join("");
     }
 
+
+    function parsearFechaDias(fechaStr) {
+      if (!fechaStr) return null;
+      const m = String(fechaStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return Number.isNaN(t) ? null : Math.floor(t / 86400000);
+    }
+
+    function perteneceServicioAToro(s, toro, todosLosToros) {
+      if (!s || !toro) return false;
+      const rawToro = String(s.toro_utilizado || "").toLowerCase().trim();
+      if (!rawToro || rawToro === "no especificado") return false;
+
+      const nombreToro = String(toro.nombre || "").toLowerCase().trim();
+      const apodoToro = String(toro.apodo || "").toLowerCase().trim();
+      const rpToro = normalizarRp(toro.rp);
+      const hbaToro = normalizarRp(toro.hba);
+      const idToro = String(toro.id || "").toLowerCase().trim();
+
+      const srvToroId = String(s.toro_id || s.reproductor_id || "").toLowerCase().trim();
+      if (srvToroId) {
+        return srvToroId === idToro || normalizarRp(srvToroId) === rpToro;
+      }
+
+      const rawNorm = normalizarRp(rawToro);
+      if (rpToro && rawNorm === rpToro) return true;
+      if (hbaToro && hbaToro !== "pendiente" && rawNorm === hbaToro) return true;
+
+      const tokensRaw = rawToro.match(/[a-z0-9]+/g) || [];
+      const rpsEnTexto = tokensRaw.filter(t => /^\d+$/.test(t)).map(normalizarRp);
+
+      if (rpsEnTexto.length > 0) {
+        if (rpToro && rpsEnTexto.includes(rpToro)) return true;
+        const mencionaOtroToro = rpsEnTexto.some(r =>
+          r !== rpToro && todosLosToros.some(t => normalizarRp(t.rp) === r)
+        );
+        if (mencionaOtroToro) return false;
+      }
+
+      if (apodoToro && apodoToro.length >= 3 && tokensRaw.includes(apodoToro)) {
+        return true;
+      }
+
+      const genericos = new Set(["herja", "toro", "pp", "puro", "pedigree", "rp", "hba", "de", "la", "el", "los", "las", "san", "santa", "candida", "srl"]);
+      const tokensNombre = nombreToro.match(/[a-z0-9]+/g) || [];
+      const clave = tokensNombre.filter(p => p.length >= 4 && !genericos.has(p) && !/^\d+$/.test(p));
+      return clave.length > 0 && clave.every(p => tokensRaw.includes(p));
+    }
+
+    function calcularEstadisticasPreniezToro(toro, serviciosLista, nacimientosLista, fechaRefStr = null) {
+      const todosLosToros = (ganadoMemoria || []).filter(a => esToroReproductor(a));
+      const refDias = parsearFechaDias(fechaRefStr || obtenerFechaHoyArg());
+      const VENTANA_DIAS = 18;
+
+      const serviciosToro = (serviciosLista || []).filter(s => perteneceServicioAToro(s, toro, todosLosToros));
+      const rpToro = normalizarRp(toro.rp);
+      const apodoToro = String(toro.apodo || "").toLowerCase().trim();
+      const hbaToro = normalizarRp(toro.hba);
+
+      // Todos los servicios ordenados por vaca y fecha para detectar repeticiones posteriores
+      const todosServicios = (serviciosLista || []).slice();
+
+      let evaluables = 0;       // servicios con >= 18 días transcurridos
+      let prenadosNoRepetidos = 0; // no repitió celo/servicio después (ni parió con otro padre antes)
+      let repetidos = 0;
+      let enEspera18d = 0;
+
+      serviciosToro.forEach(s => {
+        const diasServ = parsearFechaDias(s.fecha_servicio);
+        if (diasServ === null || refDias === null) return;
+
+        const rpVaca = normalizarRp(s.rp !== undefined ? s.rp : s.vaca_rp);
+        const edadDias = refDias - diasServ;
+
+        // Buscar si la vaca tuvo otro servicio posterior al de este servicio
+        const serviciosPosterioresVaca = todosServicios.filter(otro => {
+          if (otro === s || (s.id && otro.id && String(otro.id) === String(s.id))) return false;
+          const rpOtro = normalizarRp(otro.rp !== undefined ? otro.rp : otro.vaca_rp);
+          if (!rpVaca || rpOtro !== rpVaca) return false;
+          const diasOtro = parsearFechaDias(otro.fecha_servicio);
+          return diasOtro !== null && diasOtro > diasServ;
+        });
+
+        const repitioServicio = serviciosPosterioresVaca.length > 0;
+
+        // Verificar si ya tiene nacimiento registrado asociado a ese servicio (ventana ~265-300 días)
+        const tieneNacimientoAsociado = (nacimientosLista || []).some(n => {
+          if (normalizarRp(n.vaca_rp) !== rpVaca) return false;
+          const diasNac = parsearFechaDias(n.fecha_nacimiento);
+          if (diasNac === null) return false;
+          const diff = diasNac - diasServ;
+          const coincideServicio = n.fecha_servicio && n.fecha_servicio === s.fecha_servicio;
+          const enVentanaGestacion = diff >= 250 && diff <= 310;
+          if (!coincideServicio && !enVentanaGestacion) return false;
+          const padreNac = String(n.toro_nombre || "").toLowerCase();
+          const hbaNac = normalizarRp(n.toro_hba);
+          return (hbaToro && hbaToro !== "pendiente" && hbaNac === hbaToro) ||
+                 (apodoToro && padreNac.includes(apodoToro)) ||
+                 (rpToro && padreNac.includes(rpToro));
+        });
+
+        if (repitioServicio) {
+          repetidos += 1;
+          evaluables += 1;
+          return;
+        }
+
+        if (edadDias < VENTANA_DIAS && !tieneNacimientoAsociado) {
+          enEspera18d += 1;
+          return;
+        }
+
+        evaluables += 1;
+        prenadosNoRepetidos += 1;
+      });
+
+      const pct = evaluables > 0 ? Math.min(100, Math.round((prenadosNoRepetidos / evaluables) * 100)) : 0;
+
+      return {
+        serviciosToro,
+        totalServicios: serviciosToro.length,
+        evaluables,
+        prenadosNoRepetidos,
+        repetidos,
+        enEspera18d,
+        pct
+      };
+    }
+
+    function refrescarPorcentajesPreniezToros(serviciosLista, nacimientosLista) {
+      if (toroActual) {
+        renderServiciosToro();
+      }
+      return (ganadoMemoria || [])
+        .filter(a => esToroReproductor(a))
+        .map(t => ({
+          rp: mostrarRpLimpio(t.rp),
+          nombre: t.nombre,
+          ...calcularEstadisticasPreniezToro(t, serviciosLista || serviciosMemoria, nacimientosLista || nacimientosMemoria)
+        }));
+    }
+
     function renderServiciosToro() {
       if (!toroActual) return;
       const container = document.getElementById("toro-servicios-lista");
       if (!container) return;
 
-      const nombreToro = String(toroActual.nombre || "").toLowerCase().trim();
-      const apodoToro = String(toroActual.apodo || "").toLowerCase().trim();
-      const rpToro = normalizarRp(toroActual.rp);
-      const hbaToro = normalizarRp(toroActual.hba);
-      const idToro = String(toroActual.id || "").toLowerCase().trim();
+      const stats = calcularEstadisticasPreniezToro(toroActual, serviciosMemoria, nacimientosMemoria);
+      const { serviciosToro, totalServicios, evaluables, prenadosNoRepetidos, repetidos, enEspera18d, pct } = stats;
 
-      const todosLosToros = ganadoMemoria.filter(a => esToroReproductor(a));
-
-      const serviciosToro = (serviciosMemoria || []).filter(s => {
-        const rawToro = String(s.toro_utilizado || "").toLowerCase().trim();
-        if (!rawToro || rawToro === "no especificado") return false;
-
-        const srvToroId = String(s.toro_id || s.reproductor_id || "").toLowerCase().trim();
-        if (srvToroId) {
-          return srvToroId === idToro || normalizarRp(srvToroId) === rpToro;
-        }
-
-        const rawNorm = normalizarRp(rawToro);
-        if (rpToro && rawNorm === rpToro) return true;
-        if (hbaToro && hbaToro !== "pendiente" && rawNorm === hbaToro) return true;
-
-        const tokensRaw = rawToro.match(/[a-z0-9]+/g) || [];
-        const rpsEnTexto = tokensRaw.filter(t => /^\d+$/.test(t)).map(normalizarRp);
-
-        if (rpsEnTexto.length > 0) {
-          if (rpToro && rpsEnTexto.includes(rpToro)) return true;
-          const mencionaOtroToro = rpsEnTexto.some(r =>
-            r !== rpToro && todosLosToros.some(t => normalizarRp(t.rp) === r)
-          );
-          if (mencionaOtroToro) return false;
-        }
-
-        if (apodoToro && apodoToro.length >= 3 && tokensRaw.includes(apodoToro)) {
-          return true;
-        }
-
-        const genericos = new Set(["herja", "toro", "pp", "puro", "pedigree", "rp", "hba", "de", "la", "el", "los", "las", "san", "santa", "candida", "srl"]);
-        const tokensNombre = nombreToro.match(/[a-z0-9]+/g) || [];
-        const clave = tokensNombre.filter(p => p.length >= 4 && !genericos.has(p) && !/^\d+$/.test(p));
-        return clave.length > 0 && clave.every(p => tokensRaw.includes(p));
-      });
-
-      const totalServ = serviciosToro.length;
-      const rpsMadres = new Set(
-        serviciosToro.map(s => normalizarRp(s.rp !== undefined ? s.rp : s.vaca_rp)).filter(Boolean)
-      );
-      const nacimientosToro = (nacimientosMemoria || []).filter(n => {
-        const rpMadre = normalizarRp(n.vaca_rp);
-        if (!rpMadre || !rpsMadres.has(rpMadre)) return false;
-        const padreNac = String(n.toro_nombre || "").toLowerCase();
-        const hbaNac = normalizarRp(n.toro_hba);
-        return (hbaToro && hbaToro !== "pendiente" && hbaNac === hbaToro) ||
-               (apodoToro && padreNac.includes(apodoToro)) ||
-               (rpToro && padreNac.includes(rpToro));
-      });
-
-      const pct = totalServ > 0 ? Math.min(100, Math.round((nacimientosToro.length / totalServ) * 100)) : 0;
       const r = 18;
       const circ = 2 * Math.PI * r;
       const dashOffset = circ * (1 - pct / 100);
@@ -3451,11 +3603,11 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
                   stroke-dashoffset="${dashOffset.toFixed(2)}"
                   stroke-linecap="round"></circle>
               </svg>
-              <span class="absolute text-[10px] font-extrabold text-blue-900">${pct}%</span>
+              <span id="toro-pct-preniez" class="absolute text-[10px] font-extrabold text-blue-900">${pct}%</span>
             </div>
             <div>
-              <p class="text-[11px] font-extrabold text-blue-950">% Preñez / Efectividad</p>
-              <p class="text-[10px] text-gray-500">${nacimientosToro.length} crías / ${totalServ} servicios</p>
+              <p class="text-[11px] font-extrabold text-blue-950">% Preñez (18d sin repetir)</p>
+              <p class="text-[10px] text-gray-500">${prenadosNoRepetidos} / ${evaluables} eval. · ${totalServicios} serv.${enEspera18d > 0 ? ` · ${enEspera18d} <18d` : ""}${repetidos > 0 ? ` · ${repetidos} rep.` : ""}</p>
             </div>
           </div>
           <span class="text-[10px] font-bold bg-blue-50 text-blue-800 px-2 py-1 rounded-lg">RP ${mostrarRpLimpio(toroActual.rp) || "-"}</span>
@@ -3467,8 +3619,28 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
         return;
       }
 
+      const hoyDias = parsearFechaDias(obtenerFechaHoyArg());
+
       container.innerHTML = anilloHtml + serviciosToro.map(s => {
         const rpVaca = mostrarRpLimpio(s.rp !== undefined ? s.rp : s.vaca_rp);
+        const diasServ = parsearFechaDias(s.fecha_servicio);
+        const edadDias = (diasServ !== null && hoyDias !== null) ? (hoyDias - diasServ) : null;
+        const repitio = (serviciosMemoria || []).some(otro => {
+          if (otro === s || (s.id && otro.id && String(otro.id) === String(s.id))) return false;
+          if (normalizarRp(otro.rp !== undefined ? otro.rp : otro.vaca_rp) !== normalizarRp(rpVaca)) return false;
+          const dOtro = parsearFechaDias(otro.fecha_servicio);
+          return dOtro !== null && diasServ !== null && dOtro > diasServ;
+        });
+
+        let estadoBadge = `<span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">FPP: ${s.fecha_parto_estimada || '-'}</span>`;
+        if (repitio) {
+          estadoBadge = `<span class="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold">Repitió</span>`;
+        } else if (edadDias !== null && edadDias < 18) {
+          estadoBadge = `<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">${edadDias}d / 18d</span>`;
+        } else if (edadDias !== null) {
+          estadoBadge = `<span class="text-[10px] bg-green-100 text-green-800 px-2 py-0.5 rounded font-bold">Preñada (${edadDias}d)</span>`;
+        }
+
         return `
           <div class="bg-white p-2 rounded border flex justify-between items-center shadow-sm">
             <div>
@@ -3476,7 +3648,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
               <span class="text-[10px] text-gray-500 ml-2">F: ${s.fecha_servicio || '-'}</span>
             </div>
             <div class="flex items-center gap-2">
-              <span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">FPP: ${s.fecha_parto_estimada || '-'}</span>
+              ${estadoBadge}
               <button onclick="abrirModalEditarServicio('${s.id}')" class="text-blue-600 hover:text-blue-800 font-bold text-xs p-1" title="Editar servicio">✏️</button>
               <button onclick="eliminarServicio('${s.id}')" class="text-red-500 hover:text-red-700 font-bold text-xs p-1" title="Eliminar servicio">🗑️</button>
             </div>
@@ -3583,7 +3755,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
       document.getElementById("srv-vaca-id").value = "";
       const txtObsReset = document.getElementById("srv-observaciones-texto");
       if (txtObsReset) { txtObsReset.classList.add("hidden"); txtObsReset.value = ""; }
-      if (toroActual) renderServiciosToro();
+      refrescarPorcentajesPreniezToros(serviciosMemoria, nacimientosMemoria);
     }
 
         function cambiarObservacionEditServicio() {
@@ -3697,7 +3869,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
 
       cerrarModalEditarServicio();
       filtrarServiciosLista();
-      if (toroActual) renderServiciosToro();
+      refrescarPorcentajesPreniezToros(serviciosMemoria, nacimientosMemoria);
       if (fechaDetalleActualStr) abrirDetalleDia(fechaDetalleActualStr);
       if (!document.getElementById("modal-calendario").classList.contains("hidden")) {
         renderizarCalendarioGrande();
@@ -3720,7 +3892,7 @@ padre: "LUQUENSE 1911 ENTRADOR -T/E",
       }
 
       await recargarServiciosDesdeSupa();
-      if (toroActual) renderServiciosToro();
+      refrescarPorcentajesPreniezToros(serviciosMemoria, nacimientosMemoria);
     }
 
     function calcularFPPStr(fStr) {
